@@ -13,6 +13,16 @@ npm run web
 
 Telefonda denemek için `npx expo start` çalıştırıp QR kodu Expo Go ile okut. Kamera ve RevenueCat gibi yerel modüller için ileride geliştirme derlemesi gerekecek (`npx eas-cli@latest build --profile development`).
 
+## Veritabanı testleri
+
+Şema, gerçek bir Postgres motorunda (PGlite; Docker gerekmez) kurulup 30 kurala karşı sınanır: aileler arası izolasyon, hile koruması, plan sınırları, ortadaki görevi üstlenme, ceza ve fotoğraf saklama süreleri.
+
+```powershell
+npm run test:db
+```
+
+Veritabanında bir şey değiştirince bu testi çalıştır; hepsi geçmeden Supabase'e gönderme.
+
 ## Supabase'i bağlamak
 
 1. [supabase.com](https://supabase.com) üzerinde yeni proje aç.
