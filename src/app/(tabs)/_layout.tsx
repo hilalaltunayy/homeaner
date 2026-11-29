@@ -3,8 +3,12 @@ import { TabList, TabSlot, TabTrigger, Tabs, type TabListProps, type TabTriggerS
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import Ionicons from '@expo/vector-icons/Ionicons';
+
 import { UiIcon, type UiIconName } from '@/components/icons';
+import { Avatar } from '@/components/ui';
 import { Viz } from '@/components/viz';
+import { useSession } from '@/providers/session';
 import { Fonts, MaxContentWidth } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { StringKey } from '@/i18n/strings';
@@ -24,6 +28,7 @@ const tabs: { name: string; href: '/' | '/gorevler' | '/kavanoz' | '/kovan'; lab
 export default function TabsLayout() {
   return (
     <Tabs>
+      <ChildModeBanner />
       <TabSlot style={{ flex: 1 }} />
       <TabList asChild>
         <Bar>
@@ -41,6 +46,30 @@ export default function TabsLayout() {
         </Bar>
       </TabList>
     </Tabs>
+  );
+}
+
+/** Ebeveyn telefonu çocuk modundayken her sekmenin üstünde durur; çıkış PIN ister. */
+function ChildModeBanner() {
+  const c = useTheme();
+  const { t } = useT();
+  const insets = useSafeAreaInsets();
+  const { inChildMode, acting } = useSession();
+  if (!inChildMode || !acting) return null;
+  return (
+    <View style={[styles.banner, { backgroundColor: c.honey, paddingTop: insets.top + 8 }]} testID="child-mode-banner">
+      <Avatar name={acting.displayName} color={acting.avatarColor} size={26} />
+      <Text style={[styles.bannerText, { color: c.onHoney }]} numberOfLines={1}>
+        {t('childModeBanner', { name: acting.displayName })}
+      </Text>
+      <Pressable
+        onPress={() => router.push({ pathname: '/pin', params: { mode: 'exit' } })}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.bannerBtn, { backgroundColor: c.surface }, pressed && { opacity: 0.8 }]}>
+        <Ionicons name="lock-closed" size={14} color={c.text} />
+        <Text style={[styles.bannerBtnText, { color: c.text }]}>{t('exitChildMode')}</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -88,6 +117,10 @@ function VizButton() {
 }
 
 const styles = StyleSheet.create({
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 8 },
+  bannerText: { flex: 1, fontFamily: Fonts.bodyBold, fontSize: 13 },
+  bannerBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999 },
+  bannerBtnText: { fontFamily: Fonts.bodyBold, fontSize: 12 },
   bar: {
     paddingTop: 6,
     // Sert bir kenar çizgisi yerine çok hafif, yukarı doğru yayılan gölge

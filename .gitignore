@@ -46,3 +46,7 @@ example
 .env
 supabase/.temp/
 supabase/.branches/
+
+# Test çıktıları
+/test-results/
+/playwright-report/

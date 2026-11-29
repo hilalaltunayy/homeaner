@@ -3,7 +3,8 @@ import { getLocales } from 'expo-localization';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { dictionaries, type Lang, type StringKey } from '@/i18n/strings';
+import { type Lang, type StringKey } from '@/i18n/strings';
+import { errorKey, translate } from '@/i18n/translate';
 
 export type ThemePref = 'light' | 'dark' | 'system';
 export type LangPref = Lang | 'auto';
@@ -64,11 +65,7 @@ export function usePrefs() {
   return v;
 }
 
-export function translate(lang: Lang, key: StringKey, params?: Record<string, string | number>) {
-  let s: string = dictionaries[lang][key] ?? dictionaries.en[key] ?? key;
-  if (params) for (const [k, v] of Object.entries(params)) s = s.replaceAll(`{${k}}`, String(v));
-  return s;
-}
+export { translate };
 
 /** Çeviri kancası: `t('anahtar', { n: 3 })`. Sunucu hata kodlarını (E_...) da çevirir. */
 export function useT() {
@@ -76,9 +73,10 @@ export function useT() {
   return useMemo(() => {
     const t = (key: StringKey, params?: Record<string, string | number>) => translate(activeLang, key, params);
     const tError = (e: unknown) => {
-      const msg = e instanceof Error ? e.message : String(e);
-      const code = (msg.match(/E_[A-Z_]+/)?.[0] ?? msg) as StringKey;
-      return code in dictionaries.tr ? t(code) : msg || t('errorGeneric');
+      const key = errorKey(e);
+      // Tanınmayan hataların ham hali sadece geliştirici konsoluna gider, kullanıcıya değil
+      if (key === 'errorGeneric') console.warn('[Homeaner] tanınmayan hata:', e);
+      return t(key);
     };
     return { t, tError, lang: activeLang, locale };
   }, [activeLang, locale]);

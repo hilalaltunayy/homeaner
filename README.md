@@ -13,15 +13,24 @@ npm run web
 
 Telefonda denemek için `npx expo start` çalıştırıp QR kodu Expo Go ile okut. Kamera ve RevenueCat gibi yerel modüller için ileride geliştirme derlemesi gerekecek (`npx eas-cli@latest build --profile development`).
 
-## Veritabanı testleri
+## Testler
 
-Şema, gerçek bir Postgres motorunda (PGlite; Docker gerekmez) kurulup 30 kurala karşı sınanır: aileler arası izolasyon, hile koruması, plan sınırları, ortadaki görevi üstlenme, ceza ve fotoğraf saklama süreleri.
+| Komut | Ne yapar |
+|---|---|
+| `npm run typecheck` | TypeScript tip kontrolü |
+| `npm run test:unit` | Birim testleri (Vitest): çeviriler üç dilde eksiksiz mi, hata kodlarının karşılığı var mı, kaydırma kararı, cihaz kodu, Vız ağız şekilleri |
+| `npm run test:db` | Veritabanı testleri: şema gerçek bir Postgres motorunda (PGlite, Docker gerekmez) kurulur; aile izolasyonu, hile koruması, plan sınırları, PIN, çocuk cihazı, arşivleme |
+| `npm run test:e2e` | Uçtan uca testler (Playwright): uygulama kurulu Chrome'da telefon ve masaüstü boyutunda açılır, insan gibi tıklanır. Demo modunda çalışır, gerçek veritabanına dokunmaz |
+| `npm test` | Tip kontrolü + birim + veritabanı testleri |
+| `npm run check:supabase` | Canlı Supabase bağlantısı ve güvenlik kontrolü |
 
-```powershell
-npm run test:db
-```
+Bir şey değiştirdiğinde ilgili testleri çalıştır; hepsi geçmeden Supabase'e gönderme.
 
-Veritabanında bir şey değiştirince bu testi çalıştır; hepsi geçmeden Supabase'e gönderme.
+## Çocuklar
+
+- **Çocuk ekleme:** Kovan sekmesi → Çocuk ekle. E-posta gerekmez.
+- **Çocuk modu:** Ebeveyn telefonunu çocuğa verirken üyenin sayfasından açılır. Çıkmak için ebeveyn PIN'i gerekir (5 yanlışta 5 dakika kilit). Uygulama kapanıp açılsa da kilit kalır.
+- **Çocuğun kendi cihazı:** Ebeveyn üyenin sayfasında 15 dakikalık 6 haneli kod üretir (QR olarak da gösterilir). Çocuk cihazında giriş ekranı → Çocuk cihazı → kodu yaz ya da okut. Arkada `child-device` sunucu fonksiyonu çocuk için şifresi kimsenin bilmediği bir cihaz hesabı açar.
 
 ## Supabase'i bağlamak
 

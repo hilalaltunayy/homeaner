@@ -1,20 +1,21 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { Avatar, Button, Card, ErrorText, Pill, Row, Screen, T } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import type { StringKey } from '@/i18n/strings';
 import { repo } from '@/lib/repo';
-import { isParentRole } from '@/lib/types';
 import { useT } from '@/providers/prefs';
 import { useSession } from '@/providers/session';
 
 export default function Kovan() {
   const c = useTheme();
   const { t, tError } = useT();
-  const { family, members, me, acting, actAs } = useSession();
+  const { family, members, isParent } = useSession();
   const [code, setCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const canManage = me ? isParentRole(me.role) : false;
   const year = new Date().getFullYear();
 
   async function invite() {
@@ -28,42 +29,48 @@ export default function Kovan() {
 
   return (
     <Screen>
-      <T variant="title">{family!.name}</T>
-      <T color="textMuted">{t('membersCount', { n: members.length })}</T>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <View style={{ flex: 1 }}>
+          <T variant="title">{family!.name}</T>
+          <T color="textMuted">{t('membersCount', { n: members.length })}</T>
+        </View>
+        {isParent ? <Button label={t('addChild')} icon="person-add-outline" onPress={() => router.push('/uye/yeni')} /> : null}
+      </Row>
 
-      {members.map((m) => (
-        <Card key={m.id}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Row style={{ flex: 1 }}>
-              <Avatar name={m.displayName} color={m.avatarColor} />
-              <Row gap={6} style={{ flex: 1, flexWrap: 'wrap' }}>
-                <T variant="bodyBold">{m.displayName}</T>
-                {m.birthYear ? (
-                  <T variant="caption" color="textMuted">
-                    {t('yearsOld', { n: year - m.birthYear })}
-                  </T>
-                ) : null}
+      {members.map((m) => {
+        const kid = m.role === 'child' || m.role === 'teen';
+        return (
+          <Card key={m.id} onPress={isParent ? () => router.push({ pathname: '/uye/[id]', params: { id: m.id } }) : undefined}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Row style={{ flex: 1 }}>
+                <Avatar name={m.displayName} color={m.avatarColor} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T variant="bodyBold">{m.displayName}</T>
+                  <Row gap={6} style={{ flexWrap: 'wrap' }}>
+                    {m.birthYear ? (
+                      <T variant="caption" color="textMuted">
+                        {t('yearsOld', { n: year - m.birthYear })}
+                      </T>
+                    ) : null}
+                    {kid && m.userId ? <Pill label={t('deviceLinked')} fg={c.mint} bg={c.mintSoft} icon="tablet-portrait-outline" /> : null}
+                  </Row>
+                </View>
+              </Row>
+              <Row gap={6}>
+                <Pill label={t(`role_${m.role}` as StringKey)} fg={c.text} bg={c.surfaceAlt} />
+                {isParent ? <Ionicons name="chevron-forward" size={18} color={c.textMuted} /> : null}
               </Row>
             </Row>
-            <Pill label={t(`role_${m.role}` as StringKey)} fg={c.text} bg={c.surfaceAlt} />
-          </Row>
-          {canManage && !m.userId ? (
-            <Button
-              variant={acting?.id === m.id ? 'primary' : 'secondary'}
-              label={acting?.id === m.id ? t('usingAs', { name: m.displayName }) : t('useAs', { name: m.displayName })}
-              icon="phone-portrait-outline"
-              onPress={() => actAs(acting?.id === m.id ? null : m.id)}
-            />
-          ) : null}
-        </Card>
-      ))}
+          </Card>
+        );
+      })}
 
-      {canManage ? (
+      {isParent ? (
         <Card tone="soft">
-          <T variant="heading">{t('inviteTitle')}</T>
+          <T variant="heading">{t('inviteAdult')}</T>
           <T color="textMuted">{t('inviteBody')}</T>
           {code ? (
-            <T variant="display" selectable style={{ textAlign: 'center' }}>
+            <T variant="display" selectable style={{ textAlign: 'center' }} testID="invite-code">
               {code}
             </T>
           ) : null}

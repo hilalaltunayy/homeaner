@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -88,6 +89,7 @@ export default function Giris() {
       )}
 
       {!isSupabaseConfigured ? <Button label={t('demoCta')} icon="arrow-forward" onPress={enterDemo} /> : null}
+      <Button variant="secondary" label={t('childDeviceEntry')} icon="tablet-portrait-outline" onPress={() => router.push('/cocuk-cihazi')} />
     </Screen>
   );
 }

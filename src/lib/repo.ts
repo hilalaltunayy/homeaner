@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import type { Lang } from '@/i18n/strings';
 import { translate } from '@/providers/prefs';
 
@@ -39,11 +41,41 @@ export interface Repo {
   listRewards(familyId: string): Promise<Reward[]>;
   createInvite(familyId: string): Promise<string>;
   askViz(familyId: string, messages: ChatMessage[], lang: Lang): Promise<string>;
+
+  // --- Üye yönetimi (2. adım) ---
+  addMember(familyId: string, input: NewMemberInput): Promise<string>;
+  updateMember(id: string, patch: { displayName?: string; birthYear?: number | null; avatarColor?: string }): Promise<void>;
+  /** Üye silinmez, arşivlenir: bal geçmişi korunur, açık görevleri ortaya döner. */
+  archiveMember(id: string): Promise<void>;
+  setPin(memberId: string, pin: string): Promise<void>;
+  /** Yanlışsa false; 5 yanlıştan sonra E_PIN_LOCKED. */
+  verifyPin(memberId: string, pin: string): Promise<boolean>;
+  membersWithPin(familyId: string): Promise<string[]>;
+  /** Çocuğun kendi cihazı için 15 dakikalık 6 haneli bağlama kodu. */
+  createDeviceCode(memberId: string): Promise<string>;
+  unlinkDevice(memberId: string): Promise<void>;
 }
+
+export type NewMemberInput = {
+  displayName: string;
+  role: 'child' | 'teen' | 'helper';
+  birthYear: number | null;
+  avatarColor: string;
+};
+
+export { DEVICE_CODE_MINUTES, DEVICE_CODE_RE, PIN_RE } from './device-code';
+import { DEVICE_CODE_ALPHABET, DEVICE_CODE_MINUTES, PIN_RE } from './device-code';
 
 // ---------- Değişiklik yayını: bir şey yazılınca açık ekranlar yenilenir ----------
 const listeners = new Set<() => void>();
 export const notifyChange = () => listeners.forEach((l) => l());
+/** Veri değişince çağrılacak fonksiyonu kaydeder; dönen fonksiyon kaydı siler. */
+export function onRepoChange(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
 
 export function useQuery<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T | null>(null);
@@ -80,13 +112,104 @@ const demo = {
   assignments: [...demoAssignments],
   ledger: [...demoLedger],
   passes: new Set<string>(), // `${assignmentId}:${memberId}`
+  archived: new Set<string>(),
+  pins: new Map<string, { pin: string; failed: number; lockedUntil: number }>(),
+  deviceCodes: new Map<string, { memberId: string; expires: number }>(),
 };
+
+// Demo PIN'leri de cihazda saklanır; yoksa sayfa yenilenince çocuk modu açık ama PIN kayıp kalırdı.
+const DEMO_PINS_KEY = 'homeaner.demo.pins.v1';
+AsyncStorage.getItem(DEMO_PINS_KEY)
+  .then((raw) => {
+    if (!raw) return;
+    for (const [id, pin] of Object.entries(JSON.parse(raw) as Record<string, string>)) {
+      demo.pins.set(id, { pin, failed: 0, lockedUntil: 0 });
+    }
+  })
+  .catch(() => {});
+const saveDemoPins = () =>
+  AsyncStorage.setItem(DEMO_PINS_KEY, JSON.stringify(Object.fromEntries([...demo.pins].map(([k, v]) => [k, v.pin])))).catch(() => {});
+
+/** Demo modunda çocuk cihazı bağlamak için (session.linkChildDevice kullanır). */
+export function demoRedeemDeviceCode(code: string): string {
+  const c = demo.deviceCodes.get(code.trim().toUpperCase());
+  if (!c || c.expires < Date.now()) throw new Error('E_INVALID_DEVICE_CODE');
+  demo.deviceCodes.delete(code.trim().toUpperCase());
+  const m = demo.members.find((x) => x.id === c.memberId);
+  if (!m) throw new Error('E_INVALID_DEVICE_CODE');
+  m.userId = `demo-device-${m.id}`;
+  return m.id;
+}
+
+function demoParentCheck(memberId: string) {
+  const m = demo.members.find((x) => x.id === memberId && !demo.archived.has(x.id));
+  if (!m) throw new Error('E_NOT_ALLOWED');
+  return m;
+}
 
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 
 const demoRepo: Repo = {
   async listMembers() {
-    return demo.members;
+    return demo.members.filter((m) => !demo.archived.has(m.id)).map((m) => ({ ...m }));
+  },
+  async addMember(familyId, input) {
+    const id = `m-${Date.now()}`;
+    demo.members.push({ id, familyId, userId: null, ...input });
+    notifyChange();
+    return id;
+  },
+  async updateMember(id, patch) {
+    const m = demoParentCheck(id);
+    Object.assign(m, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)));
+    notifyChange();
+  },
+  async archiveMember(id) {
+    const m = demoParentCheck(id);
+    if (m.role === 'owner') throw new Error('E_CANNOT_REMOVE');
+    demo.archived.add(id);
+    m.userId = null;
+    demo.assignments = demo.assignments.map((a) =>
+      a.assigneeId === id && (a.status === 'assigned' || a.status === 'in_progress') ? { ...a, assigneeId: null, status: 'open' } : a,
+    );
+    notifyChange();
+  },
+  async setPin(memberId, pin) {
+    demoParentCheck(memberId);
+    if (!PIN_RE.test(pin)) throw new Error('E_PIN_FORMAT');
+    demo.pins.set(memberId, { pin, failed: 0, lockedUntil: 0 });
+    saveDemoPins();
+    notifyChange();
+  },
+  async verifyPin(memberId, pin) {
+    const p = demo.pins.get(memberId);
+    if (!p) throw new Error('E_PIN_NOT_SET');
+    if (p.lockedUntil > Date.now()) throw new Error('E_PIN_LOCKED');
+    if (p.pin === pin) {
+      p.failed = 0;
+      return true;
+    }
+    p.failed += 1;
+    if (p.failed >= 5) p.lockedUntil = Date.now() + 5 * 60_000;
+    return false;
+  },
+  async membersWithPin() {
+    return [...demo.pins.keys()];
+  },
+  async createDeviceCode(memberId) {
+    const m = demoParentCheck(memberId);
+    if (m.role !== 'child' && m.role !== 'teen') throw new Error('E_BAD_ROLE');
+    if (m.userId) throw new Error('E_DEVICE_TAKEN');
+    const alphabet = DEVICE_CODE_ALPHABET;
+    const code = Array.from({ length: 6 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('');
+    for (const [k, v] of demo.deviceCodes) if (v.memberId === memberId) demo.deviceCodes.delete(k);
+    demo.deviceCodes.set(code, { memberId, expires: Date.now() + DEVICE_CODE_MINUTES * 60_000 });
+    return code;
+  },
+  async unlinkDevice(memberId) {
+    const m = demoParentCheck(memberId);
+    m.userId = null;
+    notifyChange();
   },
   async listAssignments() {
     return [...demo.assignments].sort((a, b) => a.dueAt.localeCompare(b.dueAt));
@@ -245,8 +368,53 @@ function must<T>(res: { data: T | null; error: { message: string } | null }): T 
 function makeSupabaseRepo(): Repo {
   const db = supabase!;
   return {
+    async addMember(familyId, input) {
+      const id = must(
+        await db.rpc('add_member', {
+          p_family_id: familyId,
+          p_display_name: input.displayName,
+          p_role: input.role,
+          p_birth_year: input.birthYear,
+          p_avatar_color: input.avatarColor,
+        }),
+      );
+      notifyChange();
+      return id as string;
+    },
+    async updateMember(id, patch) {
+      const row: Record<string, unknown> = {};
+      if (patch.displayName !== undefined) row.display_name = patch.displayName;
+      if (patch.birthYear !== undefined) row.birth_year = patch.birthYear;
+      if (patch.avatarColor !== undefined) row.avatar_color = patch.avatarColor;
+      must(await db.from('family_members').update(row).eq('id', id).select('id'));
+      notifyChange();
+    },
+    async archiveMember(id) {
+      must(await db.rpc('archive_member', { p_member_id: id }));
+      notifyChange();
+    },
+    async setPin(memberId, pin) {
+      must(await db.rpc('set_member_pin', { p_member_id: memberId, p_pin: pin }));
+      notifyChange();
+    },
+    async verifyPin(memberId, pin) {
+      return must(await db.rpc('verify_member_pin', { p_member_id: memberId, p_pin: pin })) as boolean;
+    },
+    async membersWithPin(familyId) {
+      const rows = must(await db.rpc('members_with_pin', { p_family_id: familyId }));
+      return (rows as (string | { members_with_pin: string })[]).map((r) => (typeof r === 'string' ? r : r.members_with_pin));
+    },
+    async createDeviceCode(memberId) {
+      return must(await db.rpc('create_device_code', { p_member_id: memberId })) as string;
+    },
+    async unlinkDevice(memberId) {
+      must(await db.rpc('unlink_device', { p_member_id: memberId }));
+      notifyChange();
+    },
     async listMembers(familyId) {
-      const rows = must(await db.from('family_members').select('*').eq('family_id', familyId).order('created_at'));
+      const rows = must(
+        await db.from('family_members').select('*').eq('family_id', familyId).is('archived_at', null).order('created_at'),
+      );
       return (rows as any[]).map((m) => ({
         id: m.id,
         familyId: m.family_id,

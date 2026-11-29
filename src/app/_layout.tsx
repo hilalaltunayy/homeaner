@@ -61,6 +61,7 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="giris" />
+        <Stack.Screen name="cocuk-cihazi" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !family}>
         <Stack.Screen name="kovan-kur" />
@@ -72,6 +73,9 @@ function RootNavigator() {
         <Stack.Screen name="onay" />
         <Stack.Screen name="ortada" />
         <Stack.Screen name="profil" />
+        <Stack.Screen name="uye/yeni" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="uye/[id]" />
+        <Stack.Screen name="pin" options={{ presentation: 'modal', gestureEnabled: false }} />
         <Stack.Screen name="viz" options={{ presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>

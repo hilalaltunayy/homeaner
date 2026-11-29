@@ -46,7 +46,14 @@
           "photosPermission": "Görev kanıtı olarak fotoğraf seçmek için galeriye erişim gerekiyor."
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Çocuğun cihazını kovana bağlamak için QR kod okutmak amacıyla kameraya erişim gerekiyor.",
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

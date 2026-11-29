@@ -75,6 +75,7 @@ const U = {
   ayse: '00000000-0000-0000-0000-00000000000a',
   mehmet: '00000000-0000-0000-0000-00000000000b',
   burak: '00000000-0000-0000-0000-00000000000c', // başka aile
+  tablet: '00000000-0000-0000-0000-00000000000d', // Ali'nin tableti (cihaz hesabı)
 };
 for (const [name, id] of Object.entries(U)) await db.query('insert into auth.users (id, email) values ($1, $2)', [id, `${name}@test.local`]);
 
@@ -138,12 +139,12 @@ await test('İzolasyon: Burak, Yılmaz Kovanının hiçbir verisini göremez', a
 await test('İzolasyon: Burak başka kovana görev atayamaz', async () => {
   await expectError(
     as(U.burak, `select create_task($1, 'Sızma', null, 'task', $2, now() + interval '1 day', 10, 5, false)`, [famA, ali]),
-    'ebeveyn',
+    'E_NOT_PARENT',
   );
 });
 
 await test('İzolasyon: Burak başka kovana davet kodu üretemez', async () => {
-  await expectError(as(U.burak, `select create_invite($1, 'parent')`, [famA]), 'ebeveyn');
+  await expectError(as(U.burak, `select create_invite($1, 'parent')`, [famA]), 'E_NOT_PARENT');
 });
 
 await test('Görev atama: Ayşe, Ali\'ye görev atar', async () => {
@@ -175,7 +176,7 @@ await test('Üstlenme: ikinci kişi aynı görevi alamaz (E_ALREADY_CLAIMED)', a
 await test('Üstlenme: Burak başka ailenin görevini alamaz', async () => {
   const t = await val(as(U.ayse, `select create_task($1, 'Sofrayı kur', null, 'table', null, now() + interval '1 day', 5, 2, false)`, [famA]));
   const burakMember = await val(as(U.burak, `select private.my_member_id($1)`, [famB]));
-  await expectError(as(U.burak, `select claim_assignment($1, $2)`, [t, burakMember]), 'yetkin yok');
+  await expectError(as(U.burak, `select claim_assignment($1, $2)`, [t, burakMember]), 'E_NOT_ALLOWED');
 });
 
 await test('Geç deme: kaydedilir ve tekrar edilince hata vermez', async () => {
@@ -200,7 +201,7 @@ await test('Hile koruması: kullanıcı deftere kendine bal yazamaz', async () =
 });
 
 await test('Kanıt: başka kovanın klasörüne fotoğraf yolu verilemez', async () => {
-  await expectError(as(U.ayse, `select submit_proof($1, $2, null)`, [taskAli, `${famB}/${taskAli}/x.jpg`]), 'kovana ait değil');
+  await expectError(as(U.ayse, `select submit_proof($1, $2, null)`, [taskAli, `${famB}/${taskAli}/x.jpg`]), 'E_BAD_PHOTO_PATH');
 });
 
 let submissionId;
@@ -211,7 +212,7 @@ await test('Çocuk modu: ebeveyn, Ali adına kanıt gönderir', async () => {
 });
 
 await test('Onay: Burak başka ailenin görevini onaylayamaz', async () => {
-  await expectError(as(U.burak, `select decide_assignment($1, true, null)`, [taskAli]), 'ebeveyn');
+  await expectError(as(U.burak, `select decide_assignment($1, true, null)`, [taskAli]), 'E_NOT_PARENT');
 });
 
 await test('Onay: Ayşe onaylar, Ali\'nin kavanozuna 15 bal yazılır', async () => {
@@ -305,6 +306,117 @@ await test('Giriş yapmamış ziyaretçi hiçbir iş akışı fonksiyonunu çağ
   await expectError(asAnon(`select create_family('Saldırgan', 'X')`), 'permission denied');
   await expectError(asAnon(`select create_task($1, 'x', null, 'task', null, now(), 1, 0, false)`, [famA]), 'permission denied');
   await expectError(asAnon(`select private.is_member($1)`, [famA]), 'permission denied');
+});
+
+// --- 2. adım: üye yönetimi, PIN, çocuk tableti ------------------------------------------------
+await test('Yetki: ebeveyn üyenin rolünü ya da hesabını doğrudan değiştiremez', async () => {
+  await expectError(as(U.ayse, `update family_members set role = 'parent' where id = $1`, [ali]), 'permission denied');
+  await expectError(as(U.ayse, `update family_members set user_id = $2 where id = $1`, [ali, U.burak]), 'permission denied');
+  await as(U.ayse, `update family_members set display_name = 'Ali Can' where id = $1`, [ali]);
+  const m = await one(admin(`select display_name, role from family_members where id = $1`, [ali]));
+  assert(m.display_name === 'Ali Can' && m.role === 'child', 'sadece görünen ad değişmeli');
+});
+
+await test('Yetki: kovan sahibi (owner_id) değiştirilemez', async () => {
+  await expectError(as(U.mehmet, `update families set owner_id = $2 where id = $1`, [famA, U.mehmet]), 'permission denied');
+  await as(U.ayse, `update families set penalties_enabled = false where id = $1`, [famA]);
+  const f = await one(admin(`select penalties_enabled from families where id = $1`, [famA]));
+  assert(f.penalties_enabled === false, 'ceza ayarı ebeveyn tarafından değiştirilebilmeli');
+  await as(U.ayse, `update families set penalties_enabled = true where id = $1`, [famA]);
+});
+
+await test('PIN: 4 haneli olmalı (E_PIN_FORMAT)', async () => {
+  const me = await val(as(U.ayse, `select private.my_member_id($1)`, [famA]));
+  await expectError(as(U.ayse, `select set_member_pin($1, '12')`, [me]), 'E_PIN_FORMAT');
+  await expectError(as(U.ayse, `select set_member_pin($1, 'abcd')`, [me]), 'E_PIN_FORMAT');
+});
+
+await test('PIN: ebeveyn PIN koyar, doğrusu kabul, yanlışı ret', async () => {
+  const me = await val(as(U.ayse, `select private.my_member_id($1)`, [famA]));
+  await as(U.ayse, `select set_member_pin($1, '4821')`, [me]);
+  assert((await val(as(U.ayse, `select verify_member_pin($1, '4821')`, [me]))) === true, 'doğru PIN kabul edilmeli');
+  assert((await val(as(U.ayse, `select verify_member_pin($1, '0000')`, [me]))) === false, 'yanlış PIN reddedilmeli');
+});
+
+await test('PIN: özet istemciye hiç görünmez', async () => {
+  await expectError(as(U.ayse, `select pin_hash from member_pins`), 'permission denied');
+  const has = (await as(U.ayse, `select * from members_with_pin($1)`, [famA])).rows.length;
+  assert(has === 1, 'sadece "PIN var" bilgisi dönmeli');
+});
+
+await test('PIN: 5 yanlış denemede kilitlenir (E_PIN_LOCKED)', async () => {
+  const me = await val(as(U.ayse, `select private.my_member_id($1)`, [famA]));
+  await admin(`update member_pins set failed_count = 0, locked_until = null where member_id = $1`, [me]);
+  for (let i = 0; i < 4; i++) {
+    assert((await val(as(U.ayse, `select verify_member_pin($1, '9999')`, [me]))) === false, 'yanlış PIN false dönmeli');
+  }
+  // 5. yanlış deneme kilidi başlatır; ardından doğru PIN bile kabul edilmez
+  await as(U.ayse, `select verify_member_pin($1, '9999')`, [me]);
+  await expectError(as(U.ayse, `select verify_member_pin($1, '4821')`, [me]), 'E_PIN_LOCKED');
+  await admin(`update member_pins set locked_until = null, failed_count = 0 where member_id = $1`, [me]);
+});
+
+await test('PIN: başka aile PIN deneyemez', async () => {
+  const me = await val(as(U.ayse, `select private.my_member_id($1)`, [famA]));
+  await expectError(as(U.burak, `select verify_member_pin($1, '4821')`, [me]), 'E_NOT_ALLOWED');
+});
+
+let deviceCode;
+await test('Tablet: ebeveyn çocuk için 6 haneli kod üretir', async () => {
+  deviceCode = await val(as(U.ayse, `select create_device_code($1)`, [ali]));
+  assert(/^[A-Z2-9]{6}$/.test(deviceCode), `kod biçimi yanlış: ${deviceCode}`);
+});
+
+await test('Tablet: başka aile ya da çocuk kod üretemez', async () => {
+  await expectError(as(U.burak, `select create_device_code($1)`, [ali]), 'E_NOT_PARENT');
+});
+
+await test('Tablet: kodu kullanma fonksiyonu kullanıcılara kapalı', async () => {
+  await expectError(as(U.ayse, `select redeem_device_code($1, $2)`, [deviceCode, U.ayse]), 'permission denied');
+});
+
+await test('Tablet: kod tableti Ali\'ye bağlar ve tek kullanımlıktır', async () => {
+  assert((await val(admin(`select peek_device_code($1)`, [deviceCode]))) === true, 'kod geçerli görünmeli');
+  await admin(`select redeem_device_code($1, $2)`, [deviceCode.toLowerCase(), U.tablet]);
+  const m = await one(admin(`select user_id from family_members where id = $1`, [ali]));
+  assert(m.user_id === U.tablet, 'Ali\'nin hesabı tablete bağlanmalı');
+  await expectError(admin(`select redeem_device_code($1, $2)`, [deviceCode, U.burak]), 'E_INVALID_DEVICE_CODE');
+});
+
+await test('Tablet: Ali kendi görevlerini görür ama ebeveyn işlemi yapamaz', async () => {
+  const seen = (await as(U.tablet, `select id from task_assignments`)).rows.length;
+  assert(seen > 0, 'Ali kovanın görevlerini görmeli');
+  await expectError(as(U.tablet, `select create_task($1, 'Kendime görev', null, 'task', null, now() + interval '1 day', 999, 0, false)`, [famA]), 'E_NOT_PARENT');
+  await expectError(as(U.tablet, `select decide_assignment($1, true, null)`, [taskAli]), 'E_NOT_PARENT');
+  await expectError(as(U.tablet, `select create_device_code($1)`, [ece]), 'E_NOT_PARENT');
+});
+
+await test('Tablet: zaten bağlı çocuğa yeni kod üretilemez (E_DEVICE_TAKEN), ayırınca üretilir', async () => {
+  await expectError(as(U.ayse, `select create_device_code($1)`, [ali]), 'E_DEVICE_TAKEN');
+  await as(U.ayse, `select unlink_device($1)`, [ali]);
+  const code = await val(as(U.ayse, `select create_device_code($1)`, [ali]));
+  assert(code, 'ayırdıktan sonra kod üretilebilmeli');
+  const seen = (await as(U.tablet, `select id from families`)).rows.length;
+  assert(seen === 0, 'ayrılan tablet artık kovanı görmemeli');
+});
+
+await test('Arşiv: kovan sahibi arşivlenemez (E_CANNOT_REMOVE)', async () => {
+  const owner = await val(as(U.ayse, `select private.my_member_id($1)`, [famA]));
+  await expectError(as(U.ayse, `select archive_member($1)`, [owner]), 'E_CANNOT_REMOVE');
+});
+
+await test('Arşiv: Ece arşivlenir, açık görevi ortaya döner, bal geçmişi korunur', async () => {
+  const t = await val(as(U.ayse, `select create_task($1, 'Ece görevi', null, 'task', $2, now() + interval '1 day', 5, 2, false)`, [famA, ece]));
+  await as(U.ayse, `select archive_member($1)`, [ece]);
+  const a = await one(admin(`select status, assignee_id from task_assignments where id = $1`, [t]));
+  assert(a.status === 'open' && a.assignee_id === null, `görev ortaya dönmeli, oldu ${a.status}`);
+  const m = await one(admin(`select archived_at from family_members where id = $1`, [ece]));
+  assert(m.archived_at !== null, 'Ece arşivlenmiş olmalı');
+  await expectError(as(U.ayse, `select create_task($1, 'x', null, 'task', $2, now() + interval '1 day', 5, 2, false)`, [famA, ece]), 'E_NOT_IN_HIVE');
+});
+
+await test('Davet: geçersiz kod çevrilebilir hata verir (E_INVALID_INVITE)', async () => {
+  await expectError(as(U.burak, `select join_family('BAL-0000', 'X')`), 'E_INVALID_INVITE');
 });
 
 // --- Rapor ----------------------------------------------------------------------------------

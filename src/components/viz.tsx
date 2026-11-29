@@ -19,24 +19,15 @@ export type VizMood =
   | 'sleepy'
   | 'party';
 
-export type Mouth = 'closed' | 'mid' | 'wide' | 'round' | 'narrow';
+import { mouthFor, type Mouth } from '@/lib/viz-mouth';
+
+export { mouthFor, type Mouth };
 
 const INK = '#2A2430';
 const HONEY = '#FFC531';
 const CHEEK = '#FF8F73';
 const TEAR = '#7FC4F0';
 
-/** Konuşma animasyonu için harften ağız şekli (Türkçe, İngilizce, Almanca sesler). */
-export function mouthFor(ch: string | undefined): Mouth {
-  if (!ch) return 'closed';
-  const c = ch.toLocaleLowerCase('tr-TR');
-  if ('aâä'.includes(c)) return 'wide';
-  if ('oöuüû'.includes(c)) return 'round';
-  if ('iıeéî'.includes(c)) return 'narrow';
-  if ('mbpvf'.includes(c)) return 'closed';
-  if (/[\s.,!?;:]/.test(c)) return 'closed';
-  return 'mid';
-}
 
 // --- Yüz parçaları (1024'lük çizim koordinatları) ---
 const EYE_L = { x: 600, y: 465 };

@@ -8,6 +8,10 @@ verify_jwt = true
 [functions.revenuecat-webhook]
 verify_jwt = false
 
+# Çocuk cihazı henüz oturum açmamış olduğu için JWT yok; tek kullanımlık kodla korunur.
+[functions.child-device]
+verify_jwt = false
+
 # Zamanlanmış iş; x-cron-secret başlığıyla korunur.
 [functions.proof-cleanup]
 verify_jwt = false

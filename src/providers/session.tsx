@@ -1,8 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { demoFamily, demoMembers } from '@/lib/demo-data';
-import { repo } from '@/lib/repo';
+import { demoRedeemDeviceCode, onRepoChange, repo } from '@/lib/repo';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { isParentRole, type Family, type Member } from '@/lib/types';
 
@@ -12,12 +13,17 @@ type SessionValue = {
   status: Status;
   isDemo: boolean;
   family: Family | null;
-  /** Oturumu açan yetişkinin üyelik kaydı. */
+  /** Bu cihazda oturum açan kişinin üyelik kaydı (ebeveyn ya da bağlı çocuk cihazı). */
   me: Member | null;
   /** Çocuk modunda cihazı kullanan kişi; normalde `me` ile aynı. */
   acting: Member | null;
   members: Member[];
+  /** Ekranda ebeveyn işlemleri gösterilsin mi (çocuk modunda false). */
   isParent: boolean;
+  /** Ebeveyn telefonu şu an çocuk modunda mı. */
+  inChildMode: boolean;
+  /** Bu cihaz bir çocuğun kendi cihazı mı (kendi hesabı çocuk rolünde). */
+  isChildDevice: boolean;
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string): Promise<void>;
   enterDemo(): void;
@@ -25,11 +31,17 @@ type SessionValue = {
   createFamily(name: string, myName: string): Promise<void>;
   joinFamily(code: string, myName: string): Promise<void>;
   reloadFamily(): Promise<void>;
-  actAs(memberId: string | null): void;
+  /** Ebeveyn telefonunu bir çocuğa verir. PIN'in daha önce belirlenmiş olması gerekir. */
+  enterChildMode(memberId: string): Promise<void>;
+  /** Ebeveyn PIN'i doğruysa ebeveyn ekranına döner; yanlışsa E_PIN_WRONG. */
+  exitChildMode(pin: string): Promise<void>;
+  /** Çocuğun kendi cihazını 6 haneli kodla kovana bağlar (e-posta / şifre yok). */
+  linkChildDevice(code: string): Promise<void>;
   setPenalties(enabled: boolean): Promise<void>;
 };
 
 const Ctx = createContext<SessionValue | null>(null);
+const actingKey = (userId: string) => `homeaner.acting.v1.${userId}`;
 
 const mapFamily = (f: any): Family => ({
   id: f.id,
@@ -58,9 +70,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Member | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
 
+  const deviceUserId = isDemo ? 'demo' : session?.user.id;
+
+  // Çocuk modu kalıcıdır: sayfa yenilense ya da uygulama kapanıp açılsa bile ebeveyn ekranına
+  // PIN'siz dönülmez.
+  const persistActing = useCallback(
+    (id: string | null) => {
+      setActingId(id);
+      if (!deviceUserId) return;
+      (id ? AsyncStorage.setItem(actingKey(deviceUserId), id) : AsyncStorage.removeItem(actingKey(deviceUserId))).catch(() => {});
+    },
+    [deviceUserId],
+  );
+
   const loadFamily = useCallback(async (userId: string) => {
     if (!supabase) return;
-    const mine = await supabase.from('family_members').select('*, families(*)').eq('user_id', userId).limit(1).maybeSingle();
+    const mine = await supabase
+      .from('family_members')
+      .select('*, families(*)')
+      .eq('user_id', userId)
+      .is('archived_at', null)
+      .limit(1)
+      .maybeSingle();
     if (mine.error) throw new Error(mine.error.message);
     if (!mine.data) {
       setFamily(null);
@@ -70,8 +101,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     setFamily(mapFamily(mine.data.families));
     setMe(mapMember(mine.data));
-    const all = await supabase.from('family_members').select('*').eq('family_id', mine.data.family_id).order('created_at');
-    setMembers((all.data ?? []).map(mapMember));
+    setMembers(await repo.listMembers(mine.data.family_id));
+    const saved = await AsyncStorage.getItem(actingKey(userId)).catch(() => null);
+    setActingId(saved);
   }, []);
 
   useEffect(() => {
@@ -91,8 +123,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (session?.user) loadFamily(session.user.id).catch(console.warn);
   }, [session?.user, loadFamily]);
 
+  const reloadMembers = useCallback(async () => {
+    if (!family) return;
+    const list = await repo.listMembers(family.id);
+    setMembers(list);
+    setMe((prev) => (prev ? (list.find((m) => m.id === prev.id) ?? prev) : prev));
+  }, [family]);
+
+  // Üye eklendiğinde / arşivlendiğinde listeyi tazele
+  useEffect(() => {
+    if (!family) return;
+    const listener = () => {
+      reloadMembers().catch(console.warn);
+    };
+    return onRepoChange(listener);
+  }, [family, reloadMembers]);
+
   const value = useMemo<SessionValue>(() => {
-    const acting = members.find((m) => m.id === actingId) ?? me;
+    const actingMember = actingId ? members.find((m) => m.id === actingId) : undefined;
+    const acting = actingMember ?? me;
+    const isChildDevice = !!me && !isParentRole(me.role);
     return {
       status,
       isDemo,
@@ -101,6 +151,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       acting,
       members,
       isParent: acting ? isParentRole(acting.role) : false,
+      inChildMode: !!actingMember && actingMember.id !== me?.id,
+      isChildDevice,
 
       async signIn(email, password) {
         if (!supabase) throw new Error('notConfigured');
@@ -115,9 +167,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       enterDemo() {
         setIsDemo(true);
         setFamily(demoFamily);
-        setMembers(demoMembers);
+        setMembers(demoMembers.map((m) => ({ ...m })));
         setMe(demoMembers[0]);
         setStatus('signedIn');
+        AsyncStorage.getItem(actingKey('demo'))
+          .then((saved) => setActingId(saved))
+          .catch(() => {});
       },
       async signOut() {
         setActingId(null);
@@ -148,9 +203,47 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       async reloadFamily() {
         if (session?.user) await loadFamily(session.user.id);
+        else await reloadMembers();
       },
-      actAs(memberId) {
-        setActingId(memberId);
+      async enterChildMode(memberId) {
+        if (!me || !isParentRole(me.role)) throw new Error('E_NOT_PARENT');
+        const pins = await repo.membersWithPin(me.familyId);
+        if (!pins.includes(me.id)) throw new Error('E_PIN_NOT_SET');
+        persistActing(memberId);
+      },
+      async exitChildMode(pin) {
+        if (!me) return;
+        try {
+          const ok = await repo.verifyPin(me.id, pin);
+          if (!ok) throw new Error('E_PIN_WRONG');
+        } catch (e) {
+          // PIN hiç yoksa kilitli kalınmaz (çocuk modu PIN'siz açılamadığı için atlatılacak bir kilit de yok)
+          if (!(e instanceof Error && /E_PIN_NOT_SET/.test(e.message))) throw e;
+        }
+        persistActing(null);
+      },
+      async linkChildDevice(code) {
+        const clean = code.trim().toUpperCase();
+        if (!supabase) {
+          // Demo: kodu bellekte doğrula ve o çocuğun cihazıymış gibi aç
+          const memberId = demoRedeemDeviceCode(clean);
+          const child = demoMembers.find((m) => m.id === memberId);
+          setIsDemo(true);
+          setFamily(demoFamily);
+          setMembers(demoMembers.map((m) => ({ ...m })));
+          setMe(child ? { ...child, userId: `demo-device-${child.id}` } : null);
+          setActingId(null);
+          setStatus('signedIn');
+          return;
+        }
+        const res = await supabase.functions.invoke('child-device', { body: { code: clean } });
+        if (res.error) {
+          const body = await (res.error as { context?: Response }).context?.json?.().catch(() => null);
+          throw new Error(body?.code ?? res.error.message);
+        }
+        const { email, password } = res.data as { email: string; password: string };
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw new Error(error.message);
       },
       async setPenalties(enabled) {
         if (!family) return;
@@ -158,7 +251,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setFamily({ ...family, penaltiesEnabled: enabled });
       },
     };
-  }, [status, isDemo, family, me, members, actingId, session, loadFamily]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [status, isDemo, family, me, members, actingId, session, loadFamily, reloadMembers, persistActing]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

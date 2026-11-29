@@ -8,8 +8,9 @@ import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View } f
 
 import { Fonts, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { SWIPE_RECOVER_MS, SWIPE_THRESHOLD, swipeOutcome } from '@/lib/swipe';
 
-const THRESHOLD = 110;
+const THRESHOLD = SWIPE_THRESHOLD;
 
 export function SwipeDeck<Item extends { id: string }>({
   items,
@@ -34,6 +35,9 @@ export function SwipeDeck<Item extends { id: string }>({
   const top = items[0];
   const next = items[1];
   const busy = useRef(false);
+  const topId = useRef<string | undefined>(top?.id);
+  topId.current = top?.id;
+  const native = Platform.OS !== 'web';
 
   // Deste değişince kartı ortaya al
   useEffect(() => {
@@ -41,62 +45,88 @@ export function SwipeDeck<Item extends { id: string }>({
     busy.current = false;
   }, [top?.id, pos]);
 
+  const settle = () => Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: native, friction: 6 }).start();
+
   const fling = (yes: boolean) => {
-    if (!top || busy.current) return;
+    // Önceki kart hâlâ uçarken gelen sürükleme yok sayılmaz, kart ortaya döner (donmayı önler)
+    if (!top || busy.current) return settle();
     busy.current = true;
-    Animated.timing(pos, { toValue: { x: (yes ? 1 : -1) * width * 1.4, y: 30 }, duration: 260, useNativeDriver: Platform.OS !== 'web' }).start(() => {
-      Promise.resolve(onSwipe(top, yes)).catch(() => {
-        // hata olursa kart geri gelsin
-        pos.setValue({ x: 0, y: 0 });
-        busy.current = false;
-      });
+    const swipedId = top.id;
+    Animated.timing(pos, { toValue: { x: (yes ? 1 : -1) * width * 1.4, y: 30 }, duration: 240, useNativeDriver: native }).start(() => {
+      Promise.resolve(onSwipe(top, yes))
+        .then(() => {
+          // Liste beklenen sürede değişmezse (geç cevap, bağlantı kopması) deste kilitli kalmasın
+          setTimeout(() => {
+            if (topId.current === swipedId && busy.current) {
+              pos.setValue({ x: 0, y: 0 });
+              busy.current = false;
+            }
+          }, SWIPE_RECOVER_MS);
+        })
+        .catch(() => {
+          pos.setValue({ x: 0, y: 0 });
+          busy.current = false;
+        });
     });
   };
   const flingRef = useRef(fling);
   flingRef.current = fling;
 
+  const release = (dxValue: number) => {
+    const outcome = swipeOutcome(dxValue, busy.current);
+    if (outcome === 'reset') settle();
+    else flingRef.current(outcome === 'yes');
+  };
+  const releaseRef = useRef(release);
+  releaseRef.current = release;
+
   const responder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
+      onMoveShouldSetPanResponder: (_e, g) => !busy.current && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
+      onMoveShouldSetPanResponderCapture: (_e, g) => !busy.current && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      // Sayfa kaydırması (ScrollView) sürüklemenin ortasında hareketi çalamasın
+      onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_e, g) => pos.setValue({ x: g.dx, y: g.dy * 0.2 }),
-      onPanResponderRelease: (_e, g) => {
-        if (g.dx > THRESHOLD) flingRef.current(true);
-        else if (g.dx < -THRESHOLD) flingRef.current(false);
-        else Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: Platform.OS !== 'web', friction: 6 }).start();
-      },
-      onPanResponderTerminate: () => Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: Platform.OS !== 'web' }).start(),
+      onPanResponderRelease: (_e, g) => releaseRef.current(g.dx),
+      onPanResponderTerminate: () => releaseRef.current(0),
     }),
   ).current;
 
   // Web'de fare ile sürüklemek için doğrudan işaretçi (pointer) olayları; telefonlarda PanResponder.
   const start = useRef<{ x: number; y: number } | null>(null);
   const dx = useRef(0);
-  const webHandlers =
-    Platform.OS === 'web'
-      ? {
-          onPointerDown: (e: { nativeEvent: PointerEvent; currentTarget: unknown }) => {
-            start.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
-            dx.current = 0;
-            (e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.nativeEvent.pointerId);
-          },
-          onPointerMove: (e: { nativeEvent: PointerEvent }) => {
-            if (!start.current) return;
-            dx.current = e.nativeEvent.clientX - start.current.x;
-            pos.setValue({ x: dx.current, y: (e.nativeEvent.clientY - start.current.y) * 0.2 });
-          },
-          onPointerUp: () => {
-            if (!start.current) return;
-            start.current = null;
-            if (dx.current > THRESHOLD) fling(true);
-            else if (dx.current < -THRESHOLD) fling(false);
-            else Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: false, friction: 6 }).start();
-          },
-          onPointerCancel: () => {
-            start.current = null;
-            Animated.spring(pos, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start();
-          },
-        }
-      : responder.panHandlers;
+  const endDrag = () => {
+    if (!start.current) return;
+    start.current = null;
+    releaseRef.current(dx.current);
+  };
+  // İmleç pencere dışında bırakılırsa da sürükleme bitsin
+  useEffect(() => {
+    if (native || typeof window === 'undefined') return;
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('blur', endDrag);
+    return () => {
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('blur', endDrag);
+    };
+  });
+  const webHandlers = !native
+    ? {
+        onPointerDown: (e: { nativeEvent: PointerEvent; currentTarget: unknown }) => {
+          if (busy.current) return;
+          start.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
+          dx.current = 0;
+          (e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.nativeEvent.pointerId);
+        },
+        onPointerMove: (e: { nativeEvent: PointerEvent }) => {
+          if (!start.current) return;
+          dx.current = e.nativeEvent.clientX - start.current.x;
+          pos.setValue({ x: dx.current, y: (e.nativeEvent.clientY - start.current.y) * 0.2 });
+        },
+        onPointerUp: endDrag,
+        onPointerCancel: endDrag,
+      }
+    : responder.panHandlers;
 
   const rotate = pos.x.interpolate({ inputRange: [-300, 0, 300], outputRange: ['-14deg', '0deg', '14deg'] });
   const yesOpacity = pos.x.interpolate({ inputRange: [0, THRESHOLD], outputRange: [0, 1], extrapolate: 'clamp' });
@@ -115,6 +145,7 @@ export function SwipeDeck<Item extends { id: string }>({
         ) : null}
         <Animated.View
           {...(webHandlers as object)}
+          testID="swipe-card"
           style={[
             Platform.OS === 'web' && ({ cursor: 'grab', touchAction: 'pan-y', userSelect: 'none' } as object),
             styles.card,
@@ -135,6 +166,7 @@ export function SwipeDeck<Item extends { id: string }>({
           onPress={() => fling(false)}
           accessibilityRole="button"
           accessibilityLabel={noA11y}
+          testID="swipe-no"
           style={({ pressed }) => [styles.round, { backgroundColor: c.coralSoft }, pressed && styles.pressed]}>
           <Ionicons name="close" size={30} color={c.coral} />
         </Pressable>
@@ -142,6 +174,7 @@ export function SwipeDeck<Item extends { id: string }>({
           onPress={() => fling(true)}
           accessibilityRole="button"
           accessibilityLabel={yesA11y}
+          testID="swipe-yes"
           style={({ pressed }) => [styles.round, { backgroundColor: c.mint }, pressed && styles.pressed]}>
           <Ionicons name="checkmark" size={32} color="#FFFFFF" />
         </Pressable>
