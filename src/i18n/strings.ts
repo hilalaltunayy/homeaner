@@ -5,7 +5,7 @@
  */
 const tr = {
   // Genel
-  appName: 'Her Yer Her Yerde',
+  appName: 'Homeaner',
   bal: '{n} bal',
   balPlus: '+{n} bal',
   back: 'Geri',
@@ -247,7 +247,7 @@ export type StringKey = keyof typeof tr;
 type Dict = Record<StringKey, string>;
 
 const en: Dict = {
-  appName: 'Her Yer Her Yerde',
+  appName: 'Homeaner',
   bal: '{n} honey',
   balPlus: '+{n} honey',
   back: 'Back',
@@ -468,7 +468,7 @@ const en: Dict = {
 };
 
 const de: Dict = {
-  appName: 'Her Yer Her Yerde',
+  appName: 'Homeaner',
   bal: '{n} Honig',
   balPlus: '+{n} Honig',
   back: 'Zurück',

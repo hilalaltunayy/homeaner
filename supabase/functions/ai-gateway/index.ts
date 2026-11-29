@@ -25,7 +25,7 @@ const langOf = (x: unknown) => (typeof x === 'string' && x in LANG_NAME ? x : 't
 
 const anthropic = new Anthropic(); // ANTHROPIC_API_KEY gizli değişkeninden okur
 
-const PHOTO_SYSTEM = `Sen "Her Yer Her Yerde" adlı aile görev uygulamasının asistanı Vız'sın.
+const PHOTO_SYSTEM = `Sen "Homeaner" adlı aile görev uygulamasının asistanı Vız'sın.
 Bir çocuk ya da aile üyesi ev görevini yaptığını göstermek için fotoğraf gönderdi. Görevin fotoğrafta yapılmış görünüp görünmediğini değerlendir.
 - verdict: "done" (yapılmış), "partial" (kısmen), "not_done" (yapılmamış), "unclear" (fotoğraftan anlaşılmıyor ya da görevle ilgisiz).
 - confidence: 0-100 arası tam sayı.
@@ -43,7 +43,7 @@ const VERDICT_SCHEMA = {
   additionalProperties: false,
 };
 
-const CHAT_SYSTEM = `Sen "Her Yer Her Yerde" uygulamasının asistanı Vız'sın: sevimli, kısa ve net konuşan bir arı.
+const CHAT_SYSTEM = `Sen "Homeaner" uygulamasının asistanı Vız'sın: sevimli, kısa ve net konuşan bir arı.
 Ailelerin ev görevlerini planlamasına, yaşa uygun ve adil dağıtmasına, çocukları cesaretlendirmesine yardım edersin.
 Kurallar:
 - Türkçe yaz, kısa paragraflar kullan.

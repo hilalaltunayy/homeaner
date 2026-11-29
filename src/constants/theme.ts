@@ -1,5 +1,5 @@
 /**
- * Her Yer Her Yerde — tasarım tokenları.
+ * Homeaner — tasarım tokenları.
  * Palet: bal sarısı + krem zemin + sıcak mürekkep; mercan uyarı, nane onay.
  * Sarı zemin üzerindeki yazı her zaman `onHoney` (koyu) olmalı; beyaz okunmaz.
  */

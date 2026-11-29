@@ -10,7 +10,7 @@ export type LangPref = Lang | 'auto';
 
 type Prefs = { theme: ThemePref; lang: LangPref; penaltyNoticeSeen: boolean };
 const DEFAULTS: Prefs = { theme: 'light', lang: 'auto', penaltyNoticeSeen: false };
-const KEY = 'hyhy.prefs.v1';
+const KEY = 'homeaner.prefs.v1';
 
 type PrefsValue = Prefs & {
   scheme: 'light' | 'dark';

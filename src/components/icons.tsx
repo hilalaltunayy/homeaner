@@ -1,5 +1,5 @@
 /**
- * Her Yer Her Yerde ikon seti.
+ * Homeaner ikon seti.
  * Kurallar: 24'lük ızgara, 1.8 çizgi, yuvarlak uç ve köşe; ikinci ton (duo) bal sarısıyla doldurulur.
  * Yeni ikon eklerken aynı kurallara uy: önce `duo` (dolgu), sonra `line` (çizgi).
  */

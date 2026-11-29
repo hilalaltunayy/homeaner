@@ -1,4 +1,4 @@
--- Her Yer Her Yerde — ilk şema
+-- Homeaner — ilk şema
 -- İlkeler:
 --   * Her satır bir kovana (family_id) bağlıdır; RLS sadece o kovanın üyelerine gösterir.
 --   * Görev durumu ve bal hareketleri istemciden doğrudan yazılmaz; aşağıdaki security definer

@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Her Yer Her Yerde",
-    "slug": "her-yer-her-yerde",
+    "name": "Homeaner",
+    "slug": "homeaner",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "heryerheryerde",
+    "scheme": "homeaner",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "com.heryerheryerde.app"
+      "bundleIdentifier": "com.homeaner.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.heryerheryerde.app"
+      "package": "com.homeaner.app"
     },
     "web": {
       "output": "single",

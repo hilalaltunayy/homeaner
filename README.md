@@ -1,4 +1,4 @@
-# Her Yer Her Yerde
+# Homeaner
 
 Ailenin ev görevlerini paylaştığı, yapılan işin fotoğrafla kanıtlandığı ve emeğin "bal" puanıyla ödüllendirildiği aile uygulaması. Tek kod tabanı: iOS, Android ve web.
 

@@ -1,5 +1,5 @@
 # Supabase CLI yapılandırması. Ayrıntılar için: npx supabase init ile üretilen tam şablona bakılabilir.
-project_id = "her-yer-her-yerde"
+project_id = "homeaner"
 
 [functions.ai-gateway]
 verify_jwt = true
