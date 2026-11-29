@@ -1,56 +1,55 @@
-# Welcome to your Expo app 👋
+# Her Yer Her Yerde
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Ailenin ev görevlerini paylaştığı, yapılan işin fotoğrafla kanıtlandığı ve emeğin "bal" puanıyla ödüllendirildiği aile uygulaması. Tek kod tabanı: iOS, Android ve web.
 
-## Get started
+## Hızlı başlangıç
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+npm install
+npm run web
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+`.env` dosyası yoksa uygulama **demo modunda** açılır: örnek "Yılmaz Kovanı" ile bütün ekranlar gezilebilir, değişiklikler bellekte kalır.
 
-### Other setup steps
+Telefonda denemek için `npx expo start` çalıştırıp QR kodu Expo Go ile okut. Kamera ve RevenueCat gibi yerel modüller için ileride geliştirme derlemesi gerekecek (`npx eas-cli@latest build --profile development`).
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Supabase'i bağlamak
 
-## Learn more
+1. [supabase.com](https://supabase.com) üzerinde yeni proje aç.
+2. `.env.example` dosyasını `.env` olarak kopyala, proje URL'sini ve anon anahtarını gir.
+3. Şemayı yükle:
+   ```powershell
+   npx supabase login
+   npx supabase link --project-ref <proje-ref>
+   npx supabase db push
+   ```
+4. Gizli değişkenleri gir ve fonksiyonları yayınla:
+   ```powershell
+   npx supabase secrets set ANTHROPIC_API_KEY=<anahtar> REVENUECAT_WEBHOOK_SECRET=<rastgele-uzun-metin>
+   npx supabase functions deploy ai-gateway
+   npx supabase functions deploy revenuecat-webhook
+   ```
+5. Süresi dolan görevler için Supabase SQL editöründe pg_cron eklentisini açıp şunu çalıştır:
+   ```sql
+   select cron.schedule('gorev-suresi', '*/10 * * * *', $$select public.process_overdue()$$);
+   ```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Klasör yapısı
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| Yol | İçerik |
+|---|---|
+| `src/app/` | Ekranlar (Expo Router). `(tabs)/` beş ana sekme; `gorev/` görev detayı ve yeni görev; `viz.tsx` asistan |
+| `src/components/` | Ortak arayüz parçaları (`ui.tsx`), görev satırı, üst bar |
+| `src/constants/theme.ts` | Renkler, yazı tipleri, boşluklar |
+| `src/lib/repo.ts` | Veri katmanı: Supabase veya demo, ekranlar farkı bilmez |
+| `src/providers/session.tsx` | Oturum, kovan, çocuk modu |
+| `supabase/migrations/` | Tablolar, RLS kuralları, iş akışı fonksiyonları |
+| `supabase/functions/ai-gateway` | Vız: fotoğraf kontrolü ve sohbet, kota ve maliyet takibi |
+| `supabase/functions/revenuecat-webhook` | Abonelik değişikliklerini kovana yazar |
 
-## Join the community
+## Temel kurallar
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Bal ve görev durumu istemciden doğrudan yazılmaz; `create_task`, `submit_proof`, `decide_assignment` gibi veritabanı fonksiyonlarından geçer.
+- `ledger_entries` değiştirilemez bir defterdir; bakiye hareketlerin toplamıdır.
+- Uygulama gerçek para tutmaz. Kavanoz, ebeveynin verdiği parayı izleyen bir defterdir.
+- Vız (yapay zekâ) öneri yapar; bal vermek ya da almak her zaman ebeveynin kararıdır.

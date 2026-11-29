@@ -1,0 +1,225 @@
+// Vız — tüm yapay zekâ çağrılarının geçtiği tek kapı.
+// Görevleri: yetki kontrolü, aylık kota, modeli çağırma, maliyeti kaydetme.
+// Model AI_MODEL ortam değişkeniyle değiştirilebilir; varsayılan plandaki gibi Claude Haiku 5.5.
+import Anthropic from 'npm:@anthropic-ai/sdk';
+import { encodeBase64 } from 'jsr:@std/encoding/base64';
+
+import { adminClient, corsHeaders, json, userClient } from '../_shared/clients.ts';
+
+const MODEL = Deno.env.get('AI_MODEL') ?? 'claude-haiku-5-5';
+// Claude Haiku 5.5 fiyatı ($ / 1M token). Model değişirse güncellenmeli.
+const PRICE_IN = 0.1;
+const PRICE_OUT = 0.5;
+
+const LIMITS = {
+  free: { photo: 10, messages: 20 },
+  plus: { photo: 300, messages: 500 },
+};
+
+const anthropic = new Anthropic(); // ANTHROPIC_API_KEY gizli değişkeninden okur
+
+const PHOTO_SYSTEM = `Sen "Her Yer Her Yerde" adlı aile görev uygulamasının asistanı Vız'sın.
+Bir çocuk ya da aile üyesi ev görevini yaptığını göstermek için fotoğraf gönderdi. Görevin fotoğrafta yapılmış görünüp görünmediğini değerlendir.
+- verdict: "done" (yapılmış), "partial" (kısmen), "not_done" (yapılmamış), "unclear" (fotoğraftan anlaşılmıyor ya da görevle ilgisiz).
+- confidence: 0-100 arası tam sayı.
+- explanation: ebeveyne yazılmış, en fazla iki cümlelik, nazik ve somut Türkçe açıklama. Eksik bir şey varsa neyin eksik olduğunu söyle.
+Son kararı her zaman ebeveyn verir; sen sadece yardımcı bir not yazıyorsun. Fotoğraftaki kişileri tanımlamaya ya da yorumlamaya çalışma.`;
+
+const VERDICT_SCHEMA = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', enum: ['done', 'partial', 'not_done', 'unclear'] },
+    confidence: { type: 'integer' },
+    explanation: { type: 'string' },
+  },
+  required: ['verdict', 'confidence', 'explanation'],
+  additionalProperties: false,
+};
+
+const CHAT_SYSTEM = `Sen "Her Yer Her Yerde" uygulamasının asistanı Vız'sın: sevimli, kısa ve net konuşan bir arı.
+Ailelerin ev görevlerini planlamasına, yaşa uygun ve adil dağıtmasına, çocukları cesaretlendirmesine yardım edersin.
+Kurallar:
+- Türkçe yaz, kısa paragraflar kullan.
+- Yaşa uygun olmayan ya da tehlikeli görevler önerme (küçük çocuğa ocak, ütü, kesici alet gibi).
+- Ceza yerine teşviki öner; ama ailenin kararına saygı göster.
+- Bal veremez, bal alamaz, görevi kendin onaylayamazsın. Bunları ebeveyn yapar.
+- Aile bilgileri aşağıda verilir; bunun dışında kişi hakkında bilgi uydurma.`;
+
+type ChatMessage = { role: 'user' | 'assistant'; content: string };
+
+function monthStart() {
+  const d = new Date();
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
+}
+
+async function checkQuota(familyId: string, kind: 'photo' | 'messages') {
+  const admin = adminClient();
+  const [{ data: plus }, { data: usage }] = await Promise.all([
+    admin.rpc('has_family_plus', { fid: familyId }),
+    admin.from('ai_usage').select('*').eq('family_id', familyId).eq('month', monthStart()).maybeSingle(),
+  ]);
+  const limit = (plus ? LIMITS.plus : LIMITS.free)[kind];
+  const used = kind === 'photo' ? (usage?.photo_checks ?? 0) : (usage?.messages ?? 0);
+  return { ok: used < limit, plus: Boolean(plus), usage };
+}
+
+async function recordUsage(familyId: string, kind: 'photo' | 'messages', tokensIn: number, tokensOut: number, prev: any) {
+  const cost = (tokensIn * PRICE_IN + tokensOut * PRICE_OUT) / 1_000_000;
+  await adminClient()
+    .from('ai_usage')
+    .upsert({
+      family_id: familyId,
+      month: monthStart(),
+      photo_checks: (prev?.photo_checks ?? 0) + (kind === 'photo' ? 1 : 0),
+      messages: (prev?.messages ?? 0) + (kind === 'messages' ? 1 : 0),
+      cost_usd: Number(prev?.cost_usd ?? 0) + cost,
+    });
+}
+
+const textOf = (content: Anthropic.ContentBlock[]) =>
+  content
+    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
+    .map((b) => b.text)
+    .join('');
+
+async function photoCheck(req: Request, submissionId: string) {
+  // RLS: kullanıcı bu kovanın üyesi değilse satır gelmez.
+  const { data: sub, error } = await userClient(req)
+    .from('submissions')
+    .select('id, family_id, photo_path, task_assignments(tasks(title, description))')
+    .eq('id', submissionId)
+    .maybeSingle();
+  if (error || !sub) return json({ error: 'Kanıt bulunamadı' }, 404);
+  if (!sub.photo_path) return json({ error: 'Bu kanıtta fotoğraf yok' }, 400);
+
+  const quota = await checkQuota(sub.family_id, 'photo');
+  if (!quota.ok) return json({ error: 'Bu ayki fotoğraf kontrolü hakkı doldu', upgrade: !quota.plus }, 429);
+
+  const file = await adminClient().storage.from('proofs').download(sub.photo_path);
+  if (file.error || !file.data) return json({ error: 'Fotoğraf okunamadı' }, 500);
+  const data = encodeBase64(new Uint8Array(await file.data.arrayBuffer()));
+
+  // deno-lint-ignore no-explicit-any
+  const task = (sub as any).task_assignments?.tasks;
+  const response = await anthropic.messages.create({
+    model: MODEL,
+    max_tokens: 1024,
+    system: PHOTO_SYSTEM,
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: VERDICT_SCHEMA } },
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } },
+          { type: 'text', text: `Görev: ${task?.title ?? 'Bilinmiyor'}${task?.description ? `\nAçıklama: ${task.description}` : ''}` },
+        ],
+      },
+    ],
+  });
+
+  let verdict = { verdict: 'unclear', confidence: 0, explanation: 'Vız bu fotoğrafı değerlendiremedi. Lütfen kendin bak.' };
+  if (response.stop_reason !== 'refusal') {
+    try {
+      const parsed = JSON.parse(textOf(response.content));
+      verdict = {
+        verdict: parsed.verdict,
+        confidence: Math.max(0, Math.min(100, Math.round(Number(parsed.confidence) || 0))),
+        explanation: String(parsed.explanation).slice(0, 500),
+      };
+    } catch {
+      // ayrıştırılamazsa "unclear" kalır; görev yine ebeveyn onayına düşer
+    }
+  }
+
+  await adminClient().from('ai_checks').insert({
+    submission_id: sub.id,
+    family_id: sub.family_id,
+    model: MODEL,
+    ...verdict,
+    tokens_in: response.usage.input_tokens,
+    tokens_out: response.usage.output_tokens,
+  });
+  await recordUsage(sub.family_id, 'photo', response.usage.input_tokens, response.usage.output_tokens, quota.usage);
+  return json(verdict);
+}
+
+async function chat(req: Request, familyId: string, messages: ChatMessage[]) {
+  const db = userClient(req);
+  const { data: family } = await db.from('families').select('id, name').eq('id', familyId).maybeSingle();
+  if (!family) return json({ error: 'Kovan bulunamadı' }, 404);
+
+  const quota = await checkQuota(familyId, 'messages');
+  if (!quota.ok) return json({ error: 'Bu ayki Vız mesaj hakkı doldu', upgrade: !quota.plus }, 429);
+
+  const [{ data: members }, { data: open }] = await Promise.all([
+    db.from('family_members').select('display_name, role, birth_year').eq('family_id', familyId),
+    db
+      .from('task_assignments')
+      .select('status, due_at, family_members(display_name), tasks(title)')
+      .eq('family_id', familyId)
+      .in('status', ['assigned', 'in_progress', 'submitted', 'expired'])
+      .limit(40),
+  ]);
+  const year = new Date().getFullYear();
+  const context =
+    `Kovan: ${family.name}\nÜyeler:\n` +
+    (members ?? [])
+      .map((m) => `- ${m.display_name} (${m.role}${m.birth_year ? `, ${year - m.birth_year} yaş` : ''})`)
+      .join('\n') +
+    `\nAçık görevler:\n` +
+    // deno-lint-ignore no-explicit-any
+    ((open ?? []) as any[]).map((a) => `- ${a.tasks?.title} → ${a.family_members?.display_name} (${a.status}, son: ${a.due_at})`).join('\n');
+
+  const response = await anthropic.messages.create({
+    model: MODEL,
+    max_tokens: 2048,
+    output_config: { effort: 'low' },
+    system: [
+      { type: 'text', text: CHAT_SYSTEM },
+      { type: 'text', text: context },
+    ],
+    messages,
+  });
+
+  const reply =
+    response.stop_reason === 'refusal'
+      ? 'Bu konuda yardımcı olamıyorum. Görevler, dağıtım ya da kovanın haftası hakkında sorabilirsin.'
+      : textOf(response.content);
+  await recordUsage(familyId, 'messages', response.usage.input_tokens, response.usage.output_tokens, quota.usage);
+  return json({ reply });
+}
+
+function validMessages(x: unknown): x is ChatMessage[] {
+  return (
+    Array.isArray(x) &&
+    x.length > 0 &&
+    x.length <= 20 &&
+    x.every((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 2000) &&
+    x[0].role === 'user' &&
+    x[x.length - 1].role === 'user'
+  );
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'POST bekleniyor' }, 405);
+
+  try {
+    const body = await req.json();
+    if (body.kind === 'photo_check' && typeof body.submission_id === 'string') {
+      return await photoCheck(req, body.submission_id);
+    }
+    if (body.kind === 'chat' && typeof body.family_id === 'string' && validMessages(body.messages)) {
+      return await chat(req, body.family_id, body.messages);
+    }
+    return json({ error: 'Geçersiz istek' }, 400);
+  } catch (e) {
+    if (e instanceof Anthropic.RateLimitError) return json({ error: 'Vız şu an çok yoğun, birazdan tekrar dene' }, 503);
+    if (e instanceof Anthropic.APIError) {
+      console.error('anthropic', e.status, e.message);
+      return json({ error: 'Vız şu an yanıt veremiyor' }, 502);
+    }
+    console.error(e);
+    return json({ error: 'Beklenmeyen bir hata oldu' }, 500);
+  }
+});

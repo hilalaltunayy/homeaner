@@ -1,0 +1,9 @@
+# Supabase CLI yapılandırması. Ayrıntılar için: npx supabase init ile üretilen tam şablona bakılabilir.
+project_id = "her-yer-her-yerde"
+
+[functions.ai-gateway]
+verify_jwt = true
+
+# RevenueCat kendi gizli anahtarıyla gelir, Supabase oturumu taşımaz.
+[functions.revenuecat-webhook]
+verify_jwt = false

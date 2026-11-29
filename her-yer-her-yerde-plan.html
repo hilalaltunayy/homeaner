@@ -1,0 +1,469 @@
+<title>Her Yer Her Yerde · Ürün Planı</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: tek sütun okuma düzeni, bal peteği motifli kapak bandı, bölümler sırayla karar → tasarım → teknik → para */
+:root{
+  --bal:#FFC531;      /* ana renk: bal sarısı */
+  --bal-koyu:#E0A200;
+  --krem:#FFF9EC;     /* zemin */
+  --yuzey:#FFFFFF;
+  --murekkep:#2A2430; /* metin: sıcak koyu patlıcan */
+  --soluk:#6E6474;
+  --cizgi:#EADFCB;
+  --mercan:#FF7A5C;   /* vurgu / ceza */
+  --nane:#2FB98A;     /* başarı / ödül */
+  --bal-zemin:#FFF1C9;
+  --f-baslik:"Baloo 2", "Nunito", system-ui, sans-serif;
+  --f-govde:"Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-kod:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --krem:#1B171F;--yuzey:#25202A;--murekkep:#F4EEE3;--soluk:#B5AAB8;--cizgi:#3A3340;--bal-zemin:#3A3020;--bal-koyu:#FFC531;color-scheme:dark}}
+:root[data-theme="dark"]{--krem:#1B171F;--yuzey:#25202A;--murekkep:#F4EEE3;--soluk:#B5AAB8;--cizgi:#3A3340;--bal-zemin:#3A3020;--bal-koyu:#FFC531;color-scheme:dark}
+
+body{background:var(--krem);color:var(--murekkep);font-family:var(--f-govde);font-size:16px;line-height:1.6}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+h1,h2,h3{font-family:var(--f-baslik);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.4rem,7vw,3.6rem);font-weight:800}
+h2{font-size:1.75rem;font-weight:700;margin-bottom:12px}
+h3{font-size:1.2rem;font-weight:700;margin:20px 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+ul,ol{margin:0 0 12px;padding-left:22px;max-width:68ch}
+li{margin-bottom:4px}
+strong{font-weight:700}
+code,.mono{font-family:var(--f-kod);font-size:.86em}
+a{color:inherit}
+
+.hero{background:var(--bal);color:#2A2430;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 40px);padding-bottom:36px;
+  background-image:radial-gradient(circle at 92% 20%,rgba(255,255,255,.35) 0 60px,transparent 61px),radial-gradient(circle at 80% 90%,rgba(255,255,255,.22) 0 40px,transparent 41px)}
+.hero .inner{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.eyebrow{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.75}
+.hero p{font-size:1.12rem;margin-top:10px;max-width:60ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{background:rgba(42,36,48,.1);border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem}
+
+section{padding-top:44px}
+.lead{font-size:1.06rem;color:var(--soluk)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:28px;font-size:.92rem}
+.toc a{text-decoration:none;border-bottom:2px solid var(--bal);font-weight:600}
+
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;padding:16px 18px;min-width:0}
+.card h3{margin-top:0}
+.note{background:var(--bal-zemin);border-radius:12px;padding:14px 16px;margin:14px 0}
+.note.risk{background:transparent;border:2px solid var(--mercan)}
+.note p:last-child{margin-bottom:0}
+
+.swatches{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.sw{border-radius:14px;overflow:hidden;border:1px solid var(--cizgi);background:var(--yuzey)}
+.sw .c{height:72px}
+.sw .t{padding:8px 12px;font-size:.88rem}
+.sw .t b{display:block;font-family:var(--f-baslik);font-size:1rem}
+
+.tbl{overflow-x:auto;margin:10px 0 14px;border:1px solid var(--cizgi);border-radius:12px;background:var(--yuzey)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--cizgi);vertical-align:top}
+th{font-family:var(--f-baslik);font-weight:700;font-size:.95rem}
+tr:last-child td{border-bottom:none}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.yes{color:var(--nane);font-weight:700}
+.no{color:var(--soluk)}
+
+figure{margin:16px 0}
+.diagram{overflow-x:auto;background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;padding:12px}
+.diagram svg{display:block;min-width:760px;width:100%;height:auto;color:var(--murekkep)}
+figcaption{font-size:.88rem;color:var(--soluk);margin-top:8px}
+pre.mermaid{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;padding:12px;overflow-x:auto;margin:14px 0}
+
+.phases{display:grid;gap:12px}
+.phase{display:grid;grid-template-columns:110px 1fr;gap:14px;background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;padding:14px 16px}
+.phase .k{font-family:var(--f-baslik);font-weight:800;font-size:1.1rem}
+.phase .k small{display:block;font-family:var(--f-govde);font-weight:600;font-size:.8rem;color:var(--soluk)}
+.phase ul{margin:0}
+@media (max-width:520px){.phase{grid-template-columns:1fr}}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--bal-zemin);margin-left:6px;vertical-align:middle}
+</style>
+
+<header class="hero">
+  <div class="inner">
+    <div class="eyebrow">Ürün planı · v0.1 · 29 Kasım 2026</div>
+    <h1>Her Yer Her Yerde</h1>
+    <p>Ailenin ev görevlerini paylaştığı, yapılan işin fotoğrafla kanıtlandığı, emeğin "bal" puanı ve aile kumbarasıyla ödüllendirildiği, yapay zekâ destekli aile uygulaması.</p>
+    <div class="chips"><span class="chip">iOS · Android · Web</span><span class="chip">Expo + Supabase</span><span class="chip">RevenueCat</span><span class="chip">Claude Haiku 5.5</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="toc" aria-label="İçindekiler">
+    <a href="#konsept">Konsept</a><a href="#tasarim">Renk ve tasarım</a><a href="#mimari">Mimari</a><a href="#roller">Roller</a><a href="#gorev">Görev döngüsü</a><a href="#odul">Ödül ve kumbara</a><a href="#ai">Yapay zekâ</a><a href="#sayfalar">Sayfa ağacı</a><a href="#akis">Akışlar</a><a href="#veri">Veritabanı</a><a href="#gelir">Gelir modeli</a><a href="#sosyal">Sosyal lig</a><a href="#riskler">Mağaza riskleri</a><a href="#yol">Yol haritası</a><a href="#sorular">Kararlar</a>
+  </nav>
+
+  <section id="konsept">
+    <h2>Konsept: aile bir kovandır</h2>
+    <p class="lead">Sarıyı çok sevdiğin için marka dilini arı ve kovan üzerine kurmayı öneriyorum. Arı çalışkanlığın simgesi, kovan da birlikte çalışan bir aile. Bu metafor tüm isimlendirmeyi kendiliğinden çözüyor.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Uygulamadaki kavram</th><th>Kovan dilindeki adı</th><th>Ne işe yarar</th></tr></thead>
+      <tbody>
+        <tr><td>Aile / ev</td><td><strong>Kovan</strong></td><td>Görevlerin, üyelerin ve kumbaranın bağlı olduğu ana birim</td></tr>
+        <tr><td>Puan</td><td><strong>Bal damlası</strong></td><td>Görev yapınca kazanılır, yapılmazsa kaybedilir</td></tr>
+        <tr><td>Kumbara</td><td><strong>Bal kavanozu</strong></td><td>Ebeveynin koyduğu paranın sanal kaydı; her çocuğun kendi kavanozu olur</td></tr>
+        <tr><td>Yapay zekâ asistanı</td><td><strong>Vız</strong></td><td>Görev önerir, dağıtır, fotoğrafı ön kontrol eder, haftalık özet yazar</td></tr>
+        <tr><td>Aileler arası yarış</td><td><strong>Kovan Ligi</strong></td><td>İsteğe bağlı, herkese açık aile sıralaması (Faz 3)</td></tr>
+      </tbody>
+    </table></div>
+    <p>Uygulamanın adı "Her Yer Her Yerde" kalabilir. Mağazada adın yanına açıklayıcı bir alt başlık koymak arama için önemli: örneğin <em>"Her Yer Her Yerde: Aile Görevleri"</em>. Yurt dışı için İngilizce alt başlık: <em>"Family Chores & Rewards"</em>. Yayından önce App Store ve Play Store'da ad müsaitliği ve marka tescili kontrol edilmeli.</p>
+  </section>
+
+  <section id="tasarim">
+    <h2>Renk ve tasarım dili</h2>
+    <p>Sarı en iyi, koyu ama sıcak bir metin rengiyle ve krem zeminle çalışır. Maviyi ana renk yapmadım. Onun yerine sarıyı sıcak tutan mercan ve "tamamlandı" duygusu veren nane yeşili var. Sarı üzerine beyaz yazı okunmaz, bu yüzden sarı butonların yazısı her zaman koyu mürekkep renginde olacak.</p>
+    <div class="swatches">
+      <div class="sw"><div class="c" style="background:#FFC531"></div><div class="t"><b>Bal sarısı</b><span class="mono">#FFC531</span> · butonlar, vurgu</div></div>
+      <div class="sw"><div class="c" style="background:#FFF9EC"></div><div class="t"><b>Krem</b><span class="mono">#FFF9EC</span> · açık tema zemini</div></div>
+      <div class="sw"><div class="c" style="background:#2A2430"></div><div class="t"><b>Mürekkep</b><span class="mono">#2A2430</span> · metin, koyu tema</div></div>
+      <div class="sw"><div class="c" style="background:#FF7A5C"></div><div class="t"><b>Mercan</b><span class="mono">#FF7A5C</span> · uyarı, ceza, süre</div></div>
+      <div class="sw"><div class="c" style="background:#2FB98A"></div><div class="t"><b>Nane</b><span class="mono">#2FB98A</span> · onay, ödül</div></div>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div class="card"><h3>Yazı tipleri</h3><p><strong>Baloo 2</strong> başlıklarda: yuvarlak, sevimli, Türkçe karakterleri eksiksiz. <strong>Nunito</strong> metinlerde: okunaklı ve profesyonel. İkisi de ücretsiz (Google Fonts). Bu sayfa da bu ikiliyle yazıldı.</p></div>
+      <div class="card"><h3>Şekil dili</h3><p>Yumuşak köşeler, altıgen petek motifi sadece rozetlerde ve boş ekranlarda. Kartlar sade, tek bir sarı vurgu. Hem çocuğa sevimli hem ebeveyne ciddi görünür.</p></div>
+      <div class="card"><h3>İki arayüz modu</h3><p><strong>Ebeveyn modu</strong> sade ve bilgi yoğun. <strong>Çocuk modu</strong> daha büyük butonlar, daha çok illüstrasyon, az metin, küçük yaş için sesli okuma.</p></div>
+    </div>
+    <h3>Yapay zekâ ile üretilecek görseller</h3>
+    <ul>
+      <li><strong>Maskot Vız</strong>: tek bir karakter sayfası (ön, yan, sevinçli, üzgün, uyuyan, alkışlayan). Önce bunu sabitliyoruz, sonra tüm görseller bu referansla üretiliyor ki stil dağılmasın.</li>
+      <li><strong>Görev ikonları ve illüstrasyonları</strong>: "oyuncak topla", "çöp çıkar", "çamaşır makinesi" gibi 60–80 hazır şablon görsel. Aynı stil istemi + aynı renk paleti ile.</li>
+      <li><strong>Boş ekranlar ve kutlama anları</strong>: ilk görev, 7 günlük seri, kavanoz doldu gibi anlar için.</li>
+      <li><strong>Mağaza ekran görüntüleri ve uygulama ikonu</strong>: ikon önerisi sarı zemin üzerinde altıgen içinde gülen arı.</li>
+    </ul>
+    <p>Bu görseller bir kere üretilip uygulamaya gömülür. Kullanıcı başına görsel üretimi yapmıyoruz, yani görsel tarafında süregelen bir maliyet yok.</p>
+  </section>
+
+  <section id="mimari">
+    <h2>Teknik mimari</h2>
+    <p><strong>Tek kod tabanı</strong>: Expo (React Native) + Expo Router. Aynı kod iOS, Android ve web'de çalışır. Arka uç tamamen <strong>Supabase</strong>: ayrı bir sunucu kiralamıyoruz. Yapay zekâ çağrıları ve abonelik doğrulaması Supabase Edge Functions içinde döner, böylece API anahtarları asla telefona inmez.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 960 420" role="img" aria-label="İstemciler Supabase'e bağlanır; Supabase Edge Functions yapay zekâ sağlayıcısını ve push servisini çağırır; RevenueCat abonelik değişikliklerini webhook ile Supabase'e bildirir.">
+          <defs><marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+          <g font-family="Nunito, sans-serif" font-size="13" fill="currentColor">
+            <!-- İstemciler -->
+            <rect x="20" y="40" width="200" height="340" rx="14" fill="none" stroke="currentColor" stroke-opacity=".35"/>
+            <text x="120" y="66" text-anchor="middle" font-weight="700" font-size="14">Uygulama</text>
+            <rect x="40" y="90" width="160" height="56" rx="10" fill="#FFC531" stroke="none"/><text x="120" y="123" text-anchor="middle" fill="#2A2430" font-weight="700">iOS</text>
+            <rect x="40" y="160" width="160" height="56" rx="10" fill="#FFC531" stroke="none"/><text x="120" y="193" text-anchor="middle" fill="#2A2430" font-weight="700">Android</text>
+            <rect x="40" y="230" width="160" height="56" rx="10" fill="#FFC531" stroke="none"/><text x="120" y="263" text-anchor="middle" fill="#2A2430" font-weight="700">Web (tarayıcı)</text>
+            <text x="120" y="320" text-anchor="middle" font-size="12">Expo + React Native</text>
+            <text x="120" y="338" text-anchor="middle" font-size="12">tek kod tabanı</text>
+            <!-- Supabase -->
+            <rect x="330" y="40" width="300" height="340" rx="14" fill="none" stroke="currentColor" stroke-opacity=".35"/>
+            <text x="480" y="66" text-anchor="middle" font-weight="700" font-size="14">Supabase</text>
+            <g fill="none" stroke="currentColor" stroke-opacity=".6">
+              <rect x="350" y="80" width="260" height="48" rx="8"/><rect x="350" y="138" width="260" height="48" rx="8"/><rect x="350" y="196" width="260" height="48" rx="8"/><rect x="350" y="254" width="260" height="48" rx="8"/>
+            </g>
+            <rect x="350" y="312" width="260" height="48" rx="8" fill="#2FB98A" fill-opacity=".18" stroke="#2FB98A"/>
+            <text x="364" y="109">Auth · Apple, Google, e-posta</text>
+            <text x="364" y="167">Postgres + RLS · aile izolasyonu</text>
+            <text x="364" y="225">Storage · kanıt fotoğrafları</text>
+            <text x="364" y="283">Realtime · canlı görev akışı</text>
+            <text x="364" y="341" font-weight="700">Edge Functions · AI, webhook, cron</text>
+            <!-- Dış servisler -->
+            <rect x="740" y="50" width="200" height="64" rx="10" fill="none" stroke="currentColor" stroke-opacity=".6"/><text x="840" y="78" text-anchor="middle" font-weight="700">AI sağlayıcı</text><text x="840" y="97" text-anchor="middle" font-size="12">Claude Haiku 5.5</text>
+            <rect x="740" y="135" width="200" height="64" rx="10" fill="none" stroke="currentColor" stroke-opacity=".6"/><text x="840" y="163" text-anchor="middle" font-weight="700">Bildirim</text><text x="840" y="182" text-anchor="middle" font-size="12">Expo Push → APNs / FCM</text>
+            <rect x="740" y="220" width="200" height="64" rx="10" fill="none" stroke="currentColor" stroke-opacity=".6"/><text x="840" y="248" text-anchor="middle" font-weight="700">RevenueCat</text><text x="840" y="267" text-anchor="middle" font-size="12">App Store · Play · Web</text>
+            <rect x="740" y="305" width="200" height="64" rx="10" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/><text x="840" y="333" text-anchor="middle" font-weight="700">Gözlem</text><text x="840" y="352" text-anchor="middle" font-size="12">Sentry · PostHog</text>
+            <!-- Oklar -->
+            <g stroke="currentColor" stroke-width="1.6" fill="none">
+              <line x1="222" y1="200" x2="326" y2="200" marker-end="url(#ok)" marker-start="url(#ok)"/>
+              <line x1="612" y1="322" x2="737" y2="88" marker-end="url(#ok)"/>
+              <line x1="612" y1="336" x2="737" y2="172" marker-end="url(#ok)"/>
+              <line x1="737" y1="258" x2="614" y2="350" marker-end="url(#ok)"/>
+              <path d="M120 382 V404 H840 V288" marker-end="url(#ok)"/>
+            </g>
+            <text x="274" y="190" text-anchor="middle" font-size="12">API + oturum</text>
+            <text x="676" y="150" text-anchor="middle" font-size="12" transform="rotate(-62 676 150)">fotoğraf + istem</text>
+            <text x="700" y="222" text-anchor="middle" font-size="12">bildirim</text>
+            <text x="672" y="322" text-anchor="middle" font-size="12">webhook</text>
+            <text x="480" y="398" text-anchor="middle" font-size="12">satın alma (RevenueCat SDK)</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption>Uygulama sadece Supabase ve RevenueCat ile konuşur. Yapay zekâya ve bildirim servisine giden her çağrı Supabase Edge Functions üzerinden geçer; abonelik değişince RevenueCat bunu webhook ile Supabase'e yazar.</figcaption>
+    </figure>
+    <div class="tbl"><table>
+      <thead><tr><th>Katman</th><th>Seçim</th><th>Neden</th><th>Başlangıç maliyeti</th></tr></thead>
+      <tbody>
+        <tr><td>Uygulama</td><td>Expo SDK, Expo Router, TypeScript</td><td>Tek kodla 3 platform; EAS ile mağaza derlemeleri</td><td>Ücretsiz katman yeterli</td></tr>
+        <tr><td>Arayüz</td><td>Tamagui veya NativeWind</td><td>Web ve mobilde aynı tema tokenları</td><td>Ücretsiz</td></tr>
+        <tr><td>Veri</td><td>Supabase Postgres + RLS</td><td>Her aile sadece kendi verisini görür, kural veritabanında</td><td>Ücretsiz → Pro $25/ay</td></tr>
+        <tr><td>Giriş</td><td>Supabase Auth</td><td>Apple ile Giriş iOS için zorunlu; çocuk için e-postasız profil</td><td>Ücretsiz</td></tr>
+        <tr><td>Dosya</td><td>Supabase Storage</td><td>Kanıt fotoğrafları; 30 gün sonra otomatik silinir</td><td>1 GB ücretsiz</td></tr>
+        <tr><td>Ödeme</td><td>RevenueCat</td><td>App Store, Play ve web (Stripe) aboneliğini tek yerden</td><td>Aylık $2.500 gelire kadar ücretsiz</td></tr>
+        <tr><td>Bildirim</td><td>Expo Push Notifications</td><td>APNs ve FCM'i tek API ile</td><td>Ücretsiz</td></tr>
+        <tr><td>Yapay zekâ</td><td>Claude Haiku 5.5 (Edge Function üzerinden)</td><td>Görüntü anlama + sohbet + araç kullanımı, çok ucuz</td><td>Kullandıkça, aşağıda hesaplandı</td></tr>
+        <tr><td>Hata / analitik</td><td>Sentry, PostHog</td><td>Çökme takibi, hangi ekranda kullanıcı kaybediyoruz</td><td>Ücretsiz katman</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="roller">
+    <h2>Roller ve aile yapısı</h2>
+    <p>Roller sabit değil: "anne yemek yapar" gibi bir kuralı uygulamaya gömmüyoruz. Her kovanda kişiler ve yetkiler var, görevleri aile kendisi belirliyor.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Rol</th><th>Kim</th><th>Görev atar</th><th>Onaylar</th><th>Kumbaraya para ekler</th><th>Abonelik yönetir</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Kovan sahibi</strong></td><td>Kovanı kuran ebeveyn</td><td class="yes">Evet</td><td class="yes">Evet</td><td class="yes">Evet</td><td class="yes">Evet</td></tr>
+        <tr><td><strong>Ebeveyn</strong></td><td>Diğer ebeveyn, yetişkin</td><td class="yes">Evet</td><td class="yes">Evet</td><td class="yes">Evet</td><td class="no">Hayır</td></tr>
+        <tr><td><strong>Genç</strong> (13+)</td><td>Kendi telefonu olan çocuk</td><td>Kardeşe, onay ile</td><td class="no">Hayır</td><td class="no">Hayır</td><td class="no">Hayır</td></tr>
+        <tr><td><strong>Çocuk</strong> (4–12)</td><td>E-postasız, PIN veya QR ile girer</td><td class="no">Hayır</td><td class="no">Hayır</td><td class="no">Hayır</td><td class="no">Hayır</td></tr>
+        <tr><td><strong>Yardımcı</strong></td><td>Büyükanne, bakıcı</td><td>Ayarlanabilir</td><td>Ayarlanabilir</td><td class="no">Hayır</td><td class="no">Hayır</td></tr>
+      </tbody>
+    </table></div>
+    <p>B ailesi gibi iki kişilik çiftlerde ikisi de "ebeveyn" olur ve görevleri birbirine atar. Çocuklu ve çocuksuz evler aynı yapıyla çalışır. Telefonu olmayan küçük çocuk, ebeveynin telefonunda "çocuk moduna geç" ile kendi ekranını kullanır.</p>
+  </section>
+
+  <section id="gorev">
+    <h2>Görevin yaşam döngüsü</h2>
+    <p>Bir görevin geçebileceği bütün durumlar. Veritabanındaki <code>task_assignments.status</code> alanı tam olarak bu durumları tutar.</p>
+<pre class="mermaid">
+stateDiagram-v2
+  state "Atandı" as Atandi
+  state "Yapılıyor" as Yapiliyor
+  state "Kanıt gönderildi" as Kanit
+  state "AI ön kontrol" as AI
+  state "Onay bekliyor" as Onay
+  state "Tamamlandı (+bal)" as Tamam
+  state "Süresi doldu" as Sure
+  state "Cezalı (-bal)" as Ceza
+  state "Affedildi" as Af
+  [*] --> Atandi: Ebeveyn görevi oluşturur
+  Atandi --> Yapiliyor: Çocuk "Başladım"
+  Atandi --> Kanit: Direkt fotoğraf
+  Yapiliyor --> Kanit: Fotoğraf yükler
+  Kanit --> AI
+  AI --> Onay: Not + güven skoru
+  Onay --> Tamam: Ebeveyn onaylar
+  Onay --> Yapiliyor: "Tekrar dene" notu
+  Atandi --> Sure: Son saat geçti
+  Yapiliyor --> Sure: Son saat geçti
+  Sure --> Ceza: 2 saat içinde itiraz yok
+  Sure --> Af: Ebeveyn affeder
+  Tamam --> [*]
+  Ceza --> [*]
+  Af --> [*]
+</pre>
+    <div class="note"><p><strong>Önemli kural:</strong> Yapay zekâ hiçbir zaman tek başına bal vermez ya da almaz. Fotoğrafa bakıp ebeveyne "oda büyük ölçüde toplanmış, yatağın üstünde kıyafet kalmış" gibi bir not ve güven skoru yazar; son kararı ebeveyn verir. Ebeveyn isterse "AI yüksek güvenle onaylarsa otomatik onayla" ayarını açabilir. Bu hem App Store incelemesinde hem aile içi güvende önemli.</p></div>
+    <p>Fotoğraf gerektirmeyen görevler de olacak ("annene sarıl", "kitap oku"). Onlarda kanıt adımı atlanır, ebeveyn tek dokunuşla onaylar.</p>
+  </section>
+
+  <section id="odul">
+    <h2>Ödül, ceza ve bal kavanozu</h2>
+    <div class="note risk"><p><strong>Hukuki sınır:</strong> Uygulama içinde gerçek para tutmak, aktarmak veya çekmek Türkiye'de elektronik para / ödeme kuruluşu lisansı gerektirir (BDDK, TCMB). Bu yüzden kumbara bir <strong>kayıt defteri</strong> olacak: ebeveyn çocuğa gerçekte verdiği ya da ayırdığı parayı uygulamaya yazar, uygulama bakiyeyi takip eder. Para hiçbir zaman uygulamanın içinden geçmez. Senin "cüzdan bağlı olmasın" isteğinle de birebir örtüşüyor.</p></div>
+    <h3>Nasıl çalışır</h3>
+    <ol>
+      <li>Ebeveyn kovan kasasına para girer: "Bu ay görevler için 500 ₺ ayırdım."</li>
+      <li>Her görevin bir bal değeri olur (örneğin çöp çıkarmak 5, oda toplamak 15 bal). Ebeveyn bir kur belirler: <strong>1 bal = 1 ₺</strong> gibi.</li>
+      <li>Görev onaylanınca bal çocuğun kavanozuna yazılır. Kasada yeterli para varsa karşılığı da kavanoza geçer.</li>
+      <li>Süresi dolan görevde ayarlanan kadar bal düşer. Ceza, kazanılan ödülün en fazla yarısı kadar olabilir ve bakiye eksiye düşmez. Bu sınırlar varsayılan olarak açık.</li>
+      <li>Çocuk bakiyesini <strong>ödül mağazasında</strong> harcar: ebeveynin tanımladığı ödüller ("30 dk ekstra tablet", "pizza akşamı seçimi", "sinema", "harçlık olarak çek"). Ebeveyn onaylayınca bakiye düşer.</li>
+    </ol>
+    <h3>Ek motivasyon mekanikleri</h3>
+    <div class="grid">
+      <div class="card"><h3>Seri</h3><p>Üst üste görev yapılan günler. 7 günlük seride bonus bal.</p></div>
+      <div class="card"><h3>Hedef kavanozu</h3><p>"Bisiklet için 1.500 bal" gibi bir hedef ve ilerleme çubuğu. Büyükanne de katkı ekleyebilir.</p></div>
+      <div class="card"><h3>Aile görevi</h3><p>"Hep birlikte bahar temizliği": herkes yaparsa tüm kovana bonus. Rekabet kadar iş birliği de olsun.</p></div>
+      <div class="card"><h3>Rozetler</h3><p>"Çöp kahramanı", "Bulaşık ustası". Çocuklara yaşa göre farklı rozet setleri.</p></div>
+    </div>
+    <p>Pedagojik not: ilk açılışta ebeveyne "ceza yerine kazanamama" modunu önereceğiz. Araştırmalar çocuklarda ödülün cezadan daha iyi çalıştığını gösteriyor. Ceza tamamen kapatılabilir; açmak isteyen açar.</p>
+  </section>
+
+  <section id="ai">
+    <h2>Yapay zekâ: Vız</h2>
+    <p>Kural tabanlı bir sistem kurmuyoruz. Vız gerçek bir dil ve görüntü modeli. Ama puanlar, bakiye ve yetkiler veritabanında kesin kurallarla tutulur: model önerir, veritabanı kaydeder, ebeveyn onaylar. Böylece yapay zekâ akıllı, para hesabı ise her zaman doğru olur.</p>
+    <h3>Vız'in yapacakları</h3>
+    <div class="grid">
+      <div class="card"><h3>Fotoğraf ön kontrolü</h3><p>Görev başlığı + kanıt fotoğrafı (isteğe bağlı olarak "önce" fotoğrafı) modele gider. Model "yapılmış mı" sorusuna not ve 0–100 güven skoru döner. Fotoğrafın başka bir görevden kopya olup olmadığını da işaretler.</p></div>
+      <div class="card"><h3>Konuşarak görev oluşturma</h3><p>"Yarın Ali çamaşırları makineye atsın, Ece de evi süpürsün, ikisi de akşam 6'ya kadar." Vız bunu iki göreve çevirir, ebeveyn tek dokunuşla onaylar. Sesli komut da olur.</p></div>
+      <div class="card"><h3>Adil dağıtım ve yaşa uygunluk</h3><p>"Bu hafta görevleri adil dağıt." Vız yaşları, geçmiş yükü ve takvimi dikkate alarak öneri yapar. 5 yaşındakine ütü önermez.</p></div>
+      <div class="card"><h3>Haftalık kovan özeti</h3><p>Pazar akşamı: kim ne yaptı, kim zorlandı, gelecek hafta için öneri. Çocuğa ayrı, cesaretlendirici bir dille.</p></div>
+    </div>
+    <h3>Model seçimi ve maliyet</h3>
+    <p>Varsayılan model <strong>Claude Haiku 5.5</strong>: görüntüyü anlıyor, araç çağırabiliyor (görev oluştur, görevleri listele gibi) ve fiyatı milyon giriş token'ı için $0,10, milyon çıkış token'ı için $0,50. Tüm çağrılar Edge Function içindeki tek bir <code>ai-gateway</code> fonksiyonundan geçtiği için ileride modeli değiştirmek tek satırlık iş.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>İşlem</th><th>Tahmini token (giriş / çıkış)</th><th>Tek işlem</th><th>1.000 işlem</th></tr></thead>
+      <tbody>
+        <tr><td>Fotoğraf kontrolü (768 px'e küçültülmüş)</td><td class="num">~1.600 / 200</td><td class="num">~$0,0003</td><td class="num">~$0,26</td></tr>
+        <tr><td>Asistan mesajı (önbellekli sistem istemi)</td><td class="num">~4.000 / 300</td><td class="num">~$0,0006</td><td class="num">~$0,55</td></tr>
+        <tr><td>Haftalık özet</td><td class="num">~6.000 / 600</td><td class="num">~$0,0009</td><td class="num">~$0,90</td></tr>
+      </tbody>
+    </table></div>
+    <p>Bu hesapla aktif bir Aile+ ailesi (ayda 120 fotoğraf, 200 mesaj, 4 özet) aylık yaklaşık <strong>$0,15</strong> AI maliyeti yaratır; abonelik geliri bunun 25 katından fazla. Ücretsiz bir aile (ayda 10 fotoğraf, 20 mesaj) yaklaşık $0,015 tutar: 10.000 ücretsiz aile bile ayda ~$150 eder. Rakamlar tahmini; ilk testte gerçek token sayılarını ölçüp güncelleyeceğiz.</p>
+    <h3>Maliyet patlamasına karşı korumalar</h3>
+    <ul>
+      <li>Aile başına aylık kota (<code>ai_usage</code> tablosu); kota dolunca Vız kibarca bekletir.</li>
+      <li>Fotoğraflar sunucuya gitmeden telefonda küçültülür.</li>
+      <li>Sağlayıcı panelinde aylık harcama limiti; Edge Function'da da günlük toplam bütçe sigortası.</li>
+      <li>Sistem istemi önbelleğe alınır; tekrar eden kısım için ödeme çok düşer.</li>
+    </ul>
+    <div class="note"><p><strong>"Tamamen ücretsiz" model neden değil?</strong> Bazı sağlayıcıların ücretsiz katmanları var, ama bunlar genellikle gönderilen veriyi model eğitiminde kullanma hakkı saklı tutar ve hız sınırı koyar. Bizim gönderdiğimiz şey çocuk odalarının fotoğrafları. Bu hem ailelerin güvenine hem App Store gizlilik kurallarına aykırı. Kuruşlar seviyesindeki ücretli bir katman, ücretsiz ama riskli bir katmandan çok daha iyi bir anlaşma.</p></div>
+  </section>
+
+  <section id="sayfalar">
+    <h2>Sayfa ağacı</h2>
+    <p>Uygulama beş alt sekmeden oluşur. Vız her ekranda sağ altta duran bir butondan açılır.</p>
+<pre class="mermaid">
+flowchart TD
+  A["Açılış ekranı"] --> B{"Hesap var mı?"}
+  B -- Hayır --> C["Kayıt: Apple / Google / e-posta"]
+  B -- Evet --> D["Giriş"]
+  C --> E{"Kovan"}
+  E -- "Yeni kovan" --> F["Kovan kur: ad, üyeler, yaşlar"]
+  E -- "Davet kodu" --> G["Kovana katıl: kod veya QR"]
+  F --> P["Aile+ 7 gün ücretsiz deneme"]
+  P --> H["Ana sekmeler"]
+  G --> H
+  D --> H
+  H --> T1["Bugün"]
+  H --> T2["Görevler"]
+  H --> T3["Kavanoz ve ödüller"]
+  H --> T4["Kovan"]
+  H --> T5["Profil ve ayarlar"]
+  H -.-> V["Vız asistanı: her ekranda"]
+  T1 --> T1a["Bugünkü görevlerim"]
+  T1 --> T1b["Onay bekleyenler (ebeveyn)"]
+  T2 --> T2a["Görev detayı"] --> T2b["Kanıt fotoğrafı çek"]
+  T2 --> T2c["Yeni görev / şablondan seç"]
+  T2 --> T2d["Tekrarlayan görevler takvimi"]
+  T3 --> T3a["Ödül mağazası"]
+  T3 --> T3b["Hesap dökümü"]
+  T3 --> T3c["Hedef kavanozları"]
+  T4 --> T4a["Üyeler ve roller"]
+  T4 --> T4b["Davet et"]
+  T4 --> T4c["Kovan Ligi (Faz 3)"]
+  T5 --> T5a["Abonelik"]
+  T5 --> T5b["Bildirimler ve gizlilik"]
+  T5 --> T5c["Çocuk moduna geç"]
+</pre>
+  </section>
+
+  <section id="akis">
+    <h2>Ana akış: görev atama</h2>
+    <p>Senin örneğindeki anne senaryosu, dokunuş dokunuş. Hangi butona basılırsa ne olur, burada görünüyor.</p>
+<pre class="mermaid">
+flowchart TD
+  a["Ebeveyn: + Görev"] --> b{"Nasıl?"}
+  b -- "Yaz" --> c["Başlık, kişi, son saat, bal, kanıt gerekli mi"]
+  b -- "Vız'e söyle" --> c2["Vız taslak görevleri hazırlar"] --> c
+  c --> d["Kaydet"]
+  d --> e["Çocuğa bildirim: Annen sana görev atadı"]
+  e --> f{"Son saatten önce kanıt geldi mi?"}
+  f -- Evet --> g["Vız ön kontrol notu"]
+  g --> h{"Ebeveyn kararı"}
+  h -- Onay --> i["+bal, kavanoza yazılır, kutlama animasyonu"]
+  h -- "Tekrar dene" --> j["Çocuğa notla geri döner"] --> f
+  f -- "Hayır" --> k["1 saat kala hatırlatma"]
+  k --> l{"Yine gelmedi mi?"}
+  l -- "Geldi" --> g
+  l -- "Gelmedi" --> m["Süresi doldu: ebeveyne sorulur"]
+  m -- "Affet" --> n["Bal düşmez"]
+  m -- "Uygula" --> o["Ayarlanan bal düşer"]
+</pre>
+    <p>Diğer akışlar (kayıt, davet, ödül harcama, abonelik satın alma, çocuk modu) aynı formatta tasarım aşamasında Figma ile birlikte çizilecek.</p>
+  </section>
+
+  <section id="veri">
+    <h2>Veritabanı şeması</h2>
+    <p>Her tablo <code>family_id</code> taşır ve Supabase RLS kuralı "sadece bu ailenin üyesiysen gör" der. Para ve bal hareketleri <strong>değiştirilemeyen bir hesap defterinde</strong> tutulur: bakiye her zaman hareketlerin toplamıdır, silme yoktur, düzeltme ters kayıtla yapılır.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Tablo</th><th>Önemli alanlar</th><th>Not</th></tr></thead>
+      <tbody>
+        <tr><td><code>profiles</code></td><td class="mono">id, display_name, avatar, birth_year, locale</td><td>Çocukta e-posta yok</td></tr>
+        <tr><td><code>families</code></td><td class="mono">id, name, owner_id, currency, bal_rate, visibility</td><td><code>visibility</code>: private / league</td></tr>
+        <tr><td><code>family_members</code></td><td class="mono">family_id, profile_id, role, pin_hash, permissions</td><td>Bir kişi birden çok kovanda olabilir (boşanmış ebeveynler)</td></tr>
+        <tr><td><code>invites</code></td><td class="mono">family_id, code, role, expires_at</td><td>6 haneli kod + QR</td></tr>
+        <tr><td><code>task_templates</code></td><td class="mono">id, title, icon, min_age, default_bal, proof_required</td><td>Hazır 60–80 şablon</td></tr>
+        <tr><td><code>tasks</code></td><td class="mono">id, family_id, title, bal_value, penalty_value, proof_required, recurrence_rule, created_by</td><td>Tekrar: RRULE formatı</td></tr>
+        <tr><td><code>task_assignments</code></td><td class="mono">id, task_id, assignee_id, due_at, status, decided_by, decided_at</td><td>Durum makinesi yukarıda</td></tr>
+        <tr><td><code>submissions</code></td><td class="mono">assignment_id, photo_path, before_photo_path, note, created_at</td><td>Fotoğraf 30 gün sonra silinir</td></tr>
+        <tr><td><code>ai_checks</code></td><td class="mono">submission_id, model, verdict, confidence, explanation, tokens_in, tokens_out</td><td>Maliyet takibi de buradan</td></tr>
+        <tr><td><code>ledger_entries</code></td><td class="mono">id, family_id, member_id, kind, bal_delta, money_delta, ref_type, ref_id, created_by</td><td>Değiştirilemez defter</td></tr>
+        <tr><td><code>rewards</code> / <code>redemptions</code></td><td class="mono">title, cost_bal, stock · reward_id, member_id, status</td><td>Ödül mağazası</td></tr>
+        <tr><td><code>goals</code></td><td class="mono">member_id, title, target_bal, image</td><td>Hedef kavanozu</td></tr>
+        <tr><td><code>entitlements</code></td><td class="mono">family_id, product, status, expires_at, source</td><td>RevenueCat webhook yazar</td></tr>
+        <tr><td><code>ai_usage</code></td><td class="mono">family_id, month, photo_checks, messages, cost_usd</td><td>Kota kontrolü</td></tr>
+        <tr><td><code>push_tokens</code></td><td class="mono">profile_id, token, platform</td><td>Expo Push</td></tr>
+        <tr><td><code>league_entries</code></td><td class="mono">family_id, season, score, region_code, alias</td><td>Faz 3, sadece rumuz ve toplam puan</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="gelir">
+    <h2>Gelir modeli</h2>
+    <p><strong>Freemium + aile aboneliği.</strong> Bir ebeveyn öder, bütün kovan faydalanır. App Store'da Aile Paylaşımı açık olur. Reklam yok: çocukların olduğu bir uygulamada reklam hem güveni bozar hem Apple tarafında sorun çıkarır.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Özellik</th><th>Ücretsiz</th><th>Aile+</th></tr></thead>
+      <tbody>
+        <tr><td>Kovan üyesi</td><td>3 kişi</td><td class="yes">Sınırsız</td></tr>
+        <tr><td>Aktif görev</td><td>10</td><td class="yes">Sınırsız</td></tr>
+        <tr><td>Tekrarlayan görev, takvim</td><td class="no">—</td><td class="yes">Var</td></tr>
+        <tr><td>Bal ve basit ödüller</td><td class="yes">Var</td><td class="yes">Var</td></tr>
+        <tr><td>Bal kavanozu, hedefler, ödül mağazası</td><td>1 hedef</td><td class="yes">Sınırsız</td></tr>
+        <tr><td>Vız fotoğraf kontrolü</td><td>Ayda 10</td><td class="yes">Ayda 300</td></tr>
+        <tr><td>Vız asistanı ve haftalık özet</td><td>Ayda 20 mesaj</td><td class="yes">Ayda 500 mesaj</td></tr>
+        <tr><td>İstatistikler, temalar, maskot kostümleri</td><td class="no">—</td><td class="yes">Var</td></tr>
+        <tr><td>Kovan Ligi</td><td>İzleme</td><td class="yes">Katılım</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Fiyat önerisi</h3>
+    <div class="grid">
+      <div class="card"><h3>Türkiye</h3><p>Aylık <strong>89,99 ₺</strong><br>Yıllık <strong>649,99 ₺</strong> (yaklaşık %40 indirim)</p></div>
+      <div class="card"><h3>Yurt dışı</h3><p>Aylık <strong>$4,99</strong><br>Yıllık <strong>$39,99</strong></p></div>
+      <div class="card"><h3>Deneme</h3><p>Kovan kurulduktan hemen sonra <strong>7 gün ücretsiz Aile+</strong>. Aile ilk görevi atayıp değeri gördükten sonra paywall gelir.</p></div>
+    </div>
+    <p>Apple ve Google, yıllık 1 milyon doların altındaki geliştiricilerden %15 komisyon alır (Küçük İşletme Programı'na başvurulmalı). Web'den satılan abonelik Stripe üzerinden daha düşük komisyonla gelir ve RevenueCat ile aynı hakları açar. İleride ek gelir: tek seferlik maskot / tema paketleri, okullar ve aile danışmanları için toplu lisans.</p>
+  </section>
+
+  <section id="sosyal">
+    <h2>Sosyal katman: Kovan Ligi</h2>
+    <p>Mimari baştan buna hazır: <code>families.visibility</code> alanı ve ayrı bir <code>league_entries</code> tablosu var. Aile içi sosyallik ilk günden çalışır (kovan akışı, alkış, tepki), aileler arası yarış Faz 3'te açılır.</p>
+    <ul>
+      <li>Varsayılan her zaman <strong>gizli</strong>. Lige katılmak kovan sahibinin bilinçli kararı.</li>
+      <li>Ligde sadece kovan rumuzu ("Sarı Kovan"), toplam haftalık bal ve şehir / ilçe görünür. Çocuk adı, fotoğrafı, tam konum asla görünmez.</li>
+      <li>Ligler: arkadaş ligi (davet kodu ile, "üst komşu" senaryosu), ilçe ligi, ülke ligi. Haftalık sezon, sezon sonu rozetleri.</li>
+      <li>Puan ailenin büyüklüğüne göre normalize edilir, yoksa kalabalık aile hep kazanır.</li>
+    </ul>
+  </section>
+
+  <section id="riskler">
+    <h2>Mağaza ve gizlilik riskleri</h2>
+    <div class="grid">
+      <div class="card"><h3>Kids kategorisi</h3><p>Uygulamayı App Store'un "Kids" kategorisine koymuyoruz; o kategori üçüncü taraf analitiği neredeyse tamamen yasaklıyor. Hedef kitle ebeveyn: kategori <strong>Lifestyle</strong> veya <strong>Productivity</strong>. Çocuk hesabını her zaman ebeveyn açar.</p></div>
+      <div class="card"><h3>KVKK, COPPA, GDPR</h3><p>Çocuktan e-posta, telefon, konum alınmaz. Ebeveyn onayı kayıt sırasında alınır. Fotoğraflar 30 gün sonra silinir. Hesap silme uygulama içinden yapılabilir (Apple zorunlu tutuyor).</p></div>
+      <div class="card"><h3>Apple ile Giriş</h3><p>Google ile giriş varsa Apple ile giriş de zorunlu. Supabase Auth ikisini de destekliyor.</p></div>
+      <div class="card"><h3>Para algısı</h3><p>Mağaza açıklamasında "gerçek para tutulmaz, kumbara bir takip defteridir" açıkça yazılır. İncelemede ödeme uygulaması sanılmasın.</p></div>
+    </div>
+  </section>
+
+  <section id="yol">
+    <h2>Yol haritası</h2>
+    <div class="phases">
+      <div class="phase"><div class="k">Faz 0<small>Tasarım</small></div><ul><li>Maskot Vız ve görsel dil, AI ile karakter sayfası</li><li>Figma: tüm ekranlar, ebeveyn ve çocuk modu</li><li>Mağaza adı ve marka kontrolü</li></ul></div>
+      <div class="phase"><div class="k">Faz 1<small>MVP</small></div><ul><li>Kayıt, kovan kurma, davet, roller</li><li>Görev oluşturma, bildirim, kanıt fotoğrafı, ebeveyn onayı</li><li>Bal, kavanoz, basit ödül mağazası</li><li>Web sürümü (aynı kod)</li></ul></div>
+      <div class="phase"><div class="k">Faz 2<small>Gelir + AI</small></div><ul><li>RevenueCat, Aile+ aboneliği, deneme</li><li>Vız: fotoğraf kontrolü, konuşarak görev, haftalık özet</li><li>Tekrarlayan görevler, seri, rozetler</li><li>TestFlight ve kapalı test ile 10–20 gerçek aile</li></ul></div>
+      <div class="phase"><div class="k">Faz 3<small>Sosyal</small></div><ul><li>Kovan Ligi, arkadaş ligi, sezonlar</li><li>İngilizce yerelleştirme, global mağazalar</li><li>Sesli asistan, ana ekran widget'ları</li></ul></div>
+    </div>
+  </section>
+
+  <section id="sorular">
+    <h2>Senin vereceğin kararlar</h2>
+    <ol>
+      <li><strong>Kovan / arı teması</strong> uygun mu, yoksa başka bir maskot mu istersin?</li>
+      <li><strong>Ceza</strong> varsayılan olarak açık mı kapalı mı gelsin? Önerim: kapalı, ebeveyn açabilir.</li>
+      <li><strong>İlk dil</strong>: sadece Türkçe mi başlıyoruz, yoksa ilk günden İngilizce de olsun mu?</li>
+      <li><strong>Fiyat</strong>: yukarıdaki rakamlar uygun mu? Yıllık planı öne çıkarmayı öneriyorum.</li>
+      <li><strong>Ne zaman koda başlıyoruz</strong>: önce Figma tasarımı mı, yoksa Expo + Supabase iskeletini hemen kurup tasarımı onun üzerinde mi şekillendirelim?</li>
+    </ol>
+  </section>
+</main>
