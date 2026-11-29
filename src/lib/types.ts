@@ -54,6 +54,31 @@ export type Assignment = {
   parentNote: string | null;
   photoUrl: string | null;
   ai: AiVerdict | null;
+  /** Tekrarlayan görevin günleri (1 = Pazartesi … 7 = Pazar); bir kerelikse null. */
+  repeatDays: number[] | null;
+  repeatActive: boolean;
+  /** Son kanıtın gönderildiği an (Vız notu beklenirken kullanılır). */
+  submittedAt: string | null;
+};
+
+export type NotificationKind =
+  | 'task_assigned'
+  | 'task_open'
+  | 'task_claimed'
+  | 'proof_submitted'
+  | 'task_approved'
+  | 'task_redo'
+  | 'due_soon'
+  | 'task_penalized'
+  | 'member_joined';
+
+export type AppNotification = {
+  id: string;
+  kind: NotificationKind;
+  params: Record<string, string | number>;
+  assignmentId: string | null;
+  readAt: string | null;
+  createdAt: string;
 };
 
 export type LedgerEntry = {
@@ -81,6 +106,10 @@ export type NewTaskInput = {
   balValue: number;
   penaltyValue: number;
   proofRequired: boolean;
+  /** Tekrar günleri; verilirse dueTime da gerekir. */
+  repeatDays?: number[] | null;
+  /** "HH:MM", kovanın saat diliminde. */
+  dueTime?: string | null;
 };
 
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };

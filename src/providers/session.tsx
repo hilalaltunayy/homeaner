@@ -3,7 +3,9 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { demoFamily, demoMembers } from '@/lib/demo-data';
+import { listenNotificationTaps, registerForPush } from '@/lib/push';
 import { demoRedeemDeviceCode, onRepoChange, repo } from '@/lib/repo';
+import { usePrefs } from '@/providers/prefs';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { isParentRole, type Family, type Member } from '@/lib/types';
 
@@ -69,6 +71,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [me, setMe] = useState<Member | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
+  const { activeLang } = usePrefs();
 
   const deviceUserId = isDemo ? 'demo' : session?.user.id;
 
@@ -122,6 +125,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (session?.user) loadFamily(session.user.id).catch(console.warn);
   }, [session?.user, loadFamily]);
+
+  // Canlı güncelleme: kovanda biri bir şey yapınca ekranlar kendiliğinden tazelenir
+  const userId = session?.user.id;
+  const familyId = family?.id;
+  useEffect(() => {
+    if (!familyId || !userId) return;
+    return repo.watch(familyId, userId);
+  }, [familyId, userId]);
+
+  // Telefon bildirimi izni ve dokununca ilgili göreve gitme (web'de ve demo'da atlanır)
+  useEffect(() => {
+    if (!familyId || !userId) return;
+    registerForPush(activeLang).catch((e) => console.warn('[Homeaner] bildirim kaydı başarısız', e));
+    return listenNotificationTaps();
+  }, [familyId, userId, activeLang]);
 
   const reloadMembers = useCallback(async () => {
     if (!family) return;
@@ -191,8 +209,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       async createFamily(name, myName) {
         if (!supabase || !session) return;
-        const { error } = await supabase.rpc('create_family', { p_name: name, p_display_name: myName });
+        const { data: fid, error } = await supabase.rpc('create_family', { p_name: name, p_display_name: myName });
         if (error) throw new Error(error.message);
+        // Tekrarlayan görevlerin saati kovanın saat dilimine göre hesaplanır
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (tz && fid) await repo.setTimezone(fid as string, tz).catch(console.warn);
         await loadFamily(session.user.id);
       },
       async joinFamily(code, myName) {

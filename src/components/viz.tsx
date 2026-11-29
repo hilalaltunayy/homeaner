@@ -7,6 +7,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Animated, Easing, Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path } from 'react-native-svg';
 
+import { mouthFor, type Mouth } from '@/lib/viz-mouth';
+
 export type VizMood =
   | 'idle'
   | 'listen'
@@ -19,7 +21,6 @@ export type VizMood =
   | 'sleepy'
   | 'party';
 
-import { mouthFor, type Mouth } from '@/lib/viz-mouth';
 
 export { mouthFor, type Mouth };
 

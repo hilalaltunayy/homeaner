@@ -419,6 +419,116 @@ await test('Davet: geçersiz kod çevrilebilir hata verir (E_INVALID_INVITE)', a
   await expectError(as(U.burak, `select join_family('BAL-0000', 'X')`), 'E_INVALID_INVITE');
 });
 
+// --- 3. adım: bildirimler, hatırlatma, tekrarlayan görevler ------------------------------------
+const myNotes = async (user, kind) =>
+  (await as(user, `select kind, params, read_at from notifications ${kind ? 'where kind = $1' : ''} order by created_at`, kind ? [kind] : [])).rows;
+
+await test('Bildirim: görev atanınca kişiye gider, atayan kendine bildirim almaz', async () => {
+  await admin(`delete from notifications`);
+  await as(U.ayse, `select create_task($1, 'Bulaşıkları yıka', null, 'dishes', $2, now() + interval '1 day', 10, 5, false)`, [famA, mehmetId]);
+  const m = await myNotes(U.mehmet, 'task_assigned');
+  assert(m.length === 1 && m[0].params.title === 'Bulaşıkları yıka' && m[0].params.bal === 10, 'Mehmet bildirimi almalı');
+  assert((await myNotes(U.ayse)).length === 0, 'Ayşe kendine bildirim almamalı');
+});
+
+let poolForNotes;
+await test('Bildirim: ortaya atılan görev herkese, üstlenince ebeveynlere gider', async () => {
+  poolForNotes = await val(as(U.ayse, `select create_task($1, 'Çiçekleri sula', null, 'plant', null, now() + interval '1 day', 5, 2, false)`, [famA]));
+  assert((await myNotes(U.mehmet, 'task_open')).length === 1, 'Mehmet "ortada görev var" almalı');
+  await as(U.mehmet, `select claim_assignment($1, $2)`, [poolForNotes, mehmetId]);
+  const a = await myNotes(U.ayse, 'task_claimed');
+  assert(a.length === 1 && a[0].params.name === 'Mehmet', 'Ayşe "Mehmet üstlendi" almalı');
+  assert((await myNotes(U.mehmet, 'task_claimed')).length === 0, 'üstlenen kendine bildirim almamalı');
+});
+
+await test('Bildirim: kanıt → ebeveyne; tekrar dene ve onay → yapana', async () => {
+  await as(U.mehmet, `select submit_proof($1, null, null)`, [poolForNotes]);
+  assert((await myNotes(U.ayse, 'proof_submitted')).length === 1, 'Ayşe kanıt bildirimi almalı');
+  await as(U.ayse, `select decide_assignment($1, false, 'Saksılar kuru')`, [poolForNotes]);
+  const redo = await myNotes(U.mehmet, 'task_redo');
+  assert(redo.length === 1 && redo[0].params.note === 'Saksılar kuru', 'Mehmet notlu "tekrar dene" almalı');
+  await as(U.mehmet, `select submit_proof($1, null, null)`, [poolForNotes]);
+  await as(U.ayse, `select decide_assignment($1, true, null)`, [poolForNotes]);
+  assert((await myNotes(U.mehmet, 'task_approved')).length === 1, 'Mehmet onay bildirimi almalı');
+});
+
+await test('Bildirim gizliliği: başkasınınkini göremez, yazamaz; sadece okundu işaretleyebilir', async () => {
+  assert((await myNotes(U.burak)).length === 0, 'Burak başka ailenin bildirimini görmemeli');
+  await expectError(
+    as(U.mehmet, `insert into notifications (family_id, recipient_user_id, kind) values ($1, $2, 'task_assigned')`, [famA, U.ayse]),
+    'permission denied',
+  );
+  await expectError(as(U.mehmet, `update notifications set params = '{}'`), 'permission denied');
+  await as(U.mehmet, `update notifications set read_at = now()`);
+  const unread = (await as(U.mehmet, `select id from notifications where read_at is null`)).rows.length;
+  assert(unread === 0, 'Mehmet kendi bildirimlerini okundu yapabilmeli');
+  const ayseUnread = (await admin(`select id from notifications where recipient_user_id = $1 and read_at is null`, [U.ayse])).rows.length;
+  assert(ayseUnread > 0, 'Mehmet Ayşe\'nin bildirimlerine dokunamamalı');
+});
+
+await test('Hatırlatma: son saate 1 saat kala bir kez gönderilir', async () => {
+  const t = await val(as(U.ayse, `select create_task($1, 'Çöpü çıkar', null, 'trash', $2, now() + interval '40 minutes', 5, 2, false)`, [famA, mehmetId]));
+  await admin(`select process_overdue()`);
+  await admin(`select process_overdue()`);
+  const n = (await admin(`select id from notifications where assignment_id = $1 and kind = 'due_soon'`, [t])).rows.length;
+  assert(n === 1, `tam bir hatırlatma bekleniyordu, ${n}`);
+});
+
+await test('Tekrar: sonraki zaman doğru hesaplanır (saat dilimi ve haftanın günleri)', async () => {
+  // 2 Aralık 2026 Çarşamba 10:00 İstanbul; günler Pzt(1) ve Çrş(3), saat 18:00
+  const sameDay = await val(admin(`select private.next_occurrence(array[1,3]::smallint[], '18:00', 'Europe/Istanbul', '2026-12-02 10:00+03')`));
+  assert(new Date(sameDay).toISOString() === '2026-12-02T15:00:00.000Z', `aynı gün 18:00 bekleniyordu, ${sameDay}`);
+  const nextWeek = await val(admin(`select private.next_occurrence(array[1,3]::smallint[], '18:00', 'Europe/Istanbul', '2026-12-02 19:00+03')`));
+  assert(new Date(nextWeek).toISOString() === '2026-12-07T15:00:00.000Z', `sonraki pazartesi 18:00 bekleniyordu, ${nextWeek}`);
+  const berlin = await val(admin(`select private.next_occurrence(array[1,2,3,4,5,6,7]::smallint[], '08:00', 'Europe/Berlin', '2026-12-02 10:00+01')`));
+  assert(new Date(berlin).toISOString() === '2026-12-03T07:00:00.000Z', `Berlin ertesi gün 08:00 bekleniyordu, ${berlin}`);
+});
+
+await test('Tekrar: ücretsiz planda kullanılamaz (E_PLUS_REQUIRED)', async () => {
+  // Burak'ın kovanı ücretsiz; 8 açık görev sınırı dolu olduğu için birini kapatıyoruz
+  await admin(`update task_assignments set status = 'forgiven' where id = (select id from task_assignments where family_id = $1 and status = 'assigned' limit 1)`, [famB]);
+  const burakMember = await val(as(U.burak, `select private.my_member_id($1)`, [famB]));
+  await expectError(
+    as(U.burak, `select create_task($1, 'Her gün', null, 'task', $2, now() + interval '1 day', 5, 2, false, array[1,2,3,4,5]::smallint[], '18:00')`, [famB, burakMember]),
+    'E_PLUS_REQUIRED',
+  );
+});
+
+await test('Tekrar: onaylanınca bir sonraki otomatik gelir; durdurulunca gelmez', async () => {
+  const first = await val(
+    as(U.ayse, `select create_task($1, 'Sofrayı kur', null, 'table', $2, now() + interval '2 hours', 5, 2, false, array[1,2,3,4,5,6,7]::smallint[], '19:00')`, [famA, mehmetId]),
+  );
+  const taskId = await val(admin(`select task_id from task_assignments where id = $1`, [first]));
+  await as(U.mehmet, `select submit_proof($1, null, null)`, [first]);
+  await as(U.ayse, `select decide_assignment($1, true, null)`, [first]);
+  const next = (await admin(`select id, status, assignee_id, due_at from task_assignments where task_id = $1 and id <> $2`, [taskId, first])).rows;
+  assert(next.length === 1, `bir sonraki görev oluşmalıydı, ${next.length}`);
+  assert(next[0].status === 'assigned' && next[0].assignee_id === mehmetId, 'yine Mehmet\'e atanmalı');
+  assert(new Date(next[0].due_at) > new Date(), 'sonraki görev gelecekte olmalı');
+
+  await as(U.ayse, `select stop_repeat($1)`, [taskId]);
+  await as(U.mehmet, `select submit_proof($1, null, null)`, [next[0].id]);
+  await as(U.ayse, `select decide_assignment($1, true, null)`, [next[0].id]);
+  const after = (await admin(`select id from task_assignments where task_id = $1`, [taskId])).rows.length;
+  assert(after === 2, `durdurulduktan sonra yeni görev gelmemeli, toplam ${after}`);
+});
+
+await test('Tekrar: başka aile durduramaz', async () => {
+  const taskId = await val(admin(`select id from tasks where family_id = $1 and repeat_days is not null limit 1`, [famA]));
+  await expectError(as(U.burak, `select stop_repeat($1)`, [taskId]), 'E_NOT_PARENT');
+});
+
+await test('Telefon bildirimi: sadece cihazı kayıtlı kişiler kuyruğa girer, gönderilenler işaretlenir', async () => {
+  await as(U.mehmet, `select register_push_token('ExponentPushToken[test-mehmet]', 'ios', 'de')`);
+  await admin(`update notifications set push_sent_at = null`);
+  await admin(`select skip_unpushable()`);
+  const pending = (await admin(`select * from pending_pushes(500)`)).rows;
+  assert(pending.length > 0 && pending.every((p) => p.token === 'ExponentPushToken[test-mehmet]' && p.locale === 'de'), 'sadece Mehmet\'in Almanca bildirimleri kalmalı');
+  await admin(`select mark_pushes_sent($1::uuid[])`, [pending.map((p) => p.notification_id)]);
+  assert((await admin(`select * from pending_pushes(500)`)).rows.length === 0, 'gönderilenler tekrar gelmemeli');
+  await expectError(as(U.mehmet, `select * from pending_pushes(10)`), 'permission denied');
+});
+
 // --- Rapor ----------------------------------------------------------------------------------
 const failed = results.filter((r) => !r.ok);
 for (const r of results) console.log(`${r.ok ? '✓' : '✗'} ${r.name}${r.ok ? '' : `\n    → ${r.err}`}`);

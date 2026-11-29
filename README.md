@@ -1,4 +1,4 @@
-# Homeaner
+﻿# Homeaner
 
 Ailenin ev görevlerini paylaştığı, yapılan işin fotoğrafla kanıtlandığı ve emeğin "bal" puanıyla ödüllendirildiği aile uygulaması. Tek kod tabanı: iOS, Android ve web.
 
@@ -19,7 +19,7 @@ Telefonda denemek için `npx expo start` çalıştırıp QR kodu Expo Go ile oku
 |---|---|
 | `npm run typecheck` | TypeScript tip kontrolü |
 | `npm run test:unit` | Birim testleri (Vitest): çeviriler üç dilde eksiksiz mi, hata kodlarının karşılığı var mı, kaydırma kararı, cihaz kodu, Vız ağız şekilleri |
-| `npm run test:db` | Veritabanı testleri: şema gerçek bir Postgres motorunda (PGlite, Docker gerekmez) kurulur; aile izolasyonu, hile koruması, plan sınırları, PIN, çocuk cihazı, arşivleme |
+| `npm run test:db` | Veritabanı testleri: şema gerçek bir Postgres motorunda (PGlite, Docker gerekmez) kurulur; aile izolasyonu, hile koruması, plan sınırları, PIN, çocuk cihazı, arşivleme, bildirimler, tekrarlayan görev, hatırlatma |
 | `npm run test:e2e` | Uçtan uca testler (Playwright): uygulama kurulu Chrome'da telefon ve masaüstü boyutunda açılır, insan gibi tıklanır. Demo modunda çalışır, gerçek veritabanına dokunmaz |
 | `npm test` | Tip kontrolü + birim + veritabanı testleri |
 | `npm run check:supabase` | Canlı Supabase bağlantısı ve güvenlik kontrolü |
@@ -42,26 +42,29 @@ Bir şey değiştirdiğinde ilgili testleri çalıştır; hepsi geçmeden Supaba
    npx supabase link --project-ref <proje-ref>
    npx supabase db push
    ```
-4. Gizli değişkenleri gir ve fonksiyonları yayınla:
+4. Zamanlanmış işlerin anahtarını Vault'a koy (SQL editöründe bir kez; anahtar koda ve GitHub'a girmez):
+   ```sql
+   select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'cron_secret');
+   select vault.create_secret('https://<proje-ref>.supabase.co', 'project_url');
+   ```
+   Göçler `pg_cron` / `pg_net` ile şu işleri kendisi kurar: süresi dolan görevler + hatırlatma + tekrar (10 dakikada bir),
+   telefon bildirimi (her dakika, sadece bekleyen varsa), kanıt fotoğrafı temizliği (her gece 03:30 UTC).
+5. Fonksiyonları yayınla (Vız 5. adımda açılacak; o zaman `ANTHROPIC_API_KEY` gizli değişken olarak girilir):
    ```powershell
-   npx supabase secrets set ANTHROPIC_API_KEY=<anahtar> REVENUECAT_WEBHOOK_SECRET=<rastgele-uzun-metin> CRON_SECRET=<rastgele-uzun-metin> AI_FREE_DAILY_BUDGET_USD=0.5
-   npx supabase functions deploy ai-gateway
-   npx supabase functions deploy revenuecat-webhook
-   npx supabase functions deploy proof-cleanup
+   npx supabase functions deploy child-device send-push proof-cleanup
+   npx supabase secrets set ANTHROPIC_API_KEY=<anahtar> REVENUECAT_WEBHOOK_SECRET=<rastgele-uzun-metin> AI_FREE_DAILY_BUDGET_USD=0.5
+   npx supabase functions deploy ai-gateway revenuecat-webhook
    ```
    `AI_FREE_DAILY_BUDGET_USD`: ücretsiz ailelerin toplam günlük Vız bütçesi. Aşılırsa Vız ücretsizlere ertesi güne kadar ara verir; ödeyen aileler etkilenmez.
-5. Zamanlanmış işler (Supabase SQL editöründe `pg_cron` ve `pg_net` eklentilerini açıp):
-   ```sql
-   -- Süresi dolan görevler ve ceza: 10 dakikada bir
-   select cron.schedule('gorev-suresi', '*/10 * * * *', $$select public.process_overdue()$$);
-   -- Kanıt fotoğrafı temizliği: her gece 03:00
-   select cron.schedule('kanit-temizligi', '0 3 * * *', $$
-     select net.http_post(
-       url := 'https://<proje-ref>.supabase.co/functions/v1/proof-cleanup',
-       headers := jsonb_build_object('x-cron-secret', '<CRON_SECRET>')
-     )
-   $$);
-   ```
+   Uygulamada Vız'ı açmak için `.env` içine `EXPO_PUBLIC_VIZ_ENABLED=1` eklenir.
+
+## Bildirimler, hatırlatma ve tekrarlayan görevler
+
+- **Bildirim kutusu:** Ana sayfadaki zil. Görev atanınca, ortaya atılınca, üstlenilince, kanıt gelince, onay / tekrar dene / ceza olunca ve yeni biri kovana katılınca ilgili kişilere düşer. İşlemi yapan kişiye kendi bildirimi gelmez.
+- **Telefon bildirimi:** Aynı bildirimler alıcının dilinde (TR / EN / DE) Expo Push ile gider (`send-push`). Metinler `src/i18n/strings.ts` içindeki `n_*` anahtarlarından `npm run gen:push-texts` ile üretilir. Telefona gitmesi için uygulamanın EAS projesiyle derlenmiş olması gerekir (6. adım); web'de ve Expo Go'da atlanır.
+- **Hatırlatma:** Son saate 1 saatten az kala görevi alan kişiye bir kez.
+- **Tekrarlayan görev (Aile+):** Her gün / hafta içi / seçilen günler + saat. Bir sefer kapanınca (onay, ceza, af, kimse almadı) bir sonraki kovanın saat diliminde otomatik gelir. Görev sayfasından durdurulur.
+- **Canlı güncelleme:** Bir kişi görev ekleyince / onaylayınca diğerlerinin ekranı kendiliğinden yenilenir (Supabase Realtime).
 
 ## Plan sınırları
 

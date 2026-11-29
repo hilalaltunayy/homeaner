@@ -29,8 +29,12 @@ describe('çeviriler', () => {
   });
 
   it('İngilizce ve Almanca metinler Türkçeden kopyalanmamış', () => {
+    const onlyPlaceholder = (k: StringKey) => /^\{\w+\}$/.test(dictionaries.tr[k]);
     const copied = keys.filter(
-      (k) => !SAME_EVERYWHERE.has(k) && (dictionaries.en[k] === dictionaries.tr[k] || dictionaries.de[k] === dictionaries.tr[k]),
+      (k) =>
+        !SAME_EVERYWHERE.has(k) &&
+        !onlyPlaceholder(k) &&
+        (dictionaries.en[k] === dictionaries.tr[k] || dictionaries.de[k] === dictionaries.tr[k]),
     );
     expect(copied).toEqual([]);
   });

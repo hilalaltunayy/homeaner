@@ -5,15 +5,19 @@ import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { ChoreIcon, choreIconNames, UiIcon, type ChoreIconName } from '@/components/icons';
 import { TopBar } from '@/components/top-bar';
-import { Avatar, Button, Card, Chip, ErrorText, Field, Row, Screen, T } from '@/components/ui';
+import { Avatar, Button, Card, Chip, ErrorText, Field, Pill, Row, Screen, T } from '@/components/ui';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { StringKey } from '@/i18n/strings';
 import { taskTemplates } from '@/lib/demo-data';
+import { dueLabel } from '@/lib/format';
+import { EVERY_DAY, nextOccurrence, WEEKDAYS } from '@/lib/repeat';
 import { repo } from '@/lib/repo';
 import { useT } from '@/providers/prefs';
 import { useSession } from '@/providers/session';
 
 const balOptions = [5, 10, 15, 20, 30];
+const REPEAT_TIMES = ['08:00', '12:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
 const POOL = '__pool__';
 
 function dueOptions(locale: string, todayLabel: string, tomorrowLabel: string) {
@@ -44,10 +48,19 @@ export default function YeniGorev() {
   const [bal, setBal] = useState(10);
   const [dueIdx, setDueIdx] = useState(0);
   const [proof, setProof] = useState(true);
+  const [repeat, setRepeat] = useState<'once' | 'daily' | 'weekdays' | 'custom'>('once');
+  const [customDays, setCustomDays] = useState<number[]>([]);
+  const [time, setTime] = useState('18:00');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const repeatDays: number[] | null =
+    repeat === 'once' ? null : repeat === 'daily' ? [...EVERY_DAY] : repeat === 'weekdays' ? [...WEEKDAYS] : customDays.length ? [...customDays].sort() : null;
+  const firstDue = repeatDays ? nextOccurrence(repeatDays, time) : (dues[dueIdx]?.date ?? null);
+  const ready = !!title.trim() && !!firstDue && (repeat !== 'custom' || customDays.length > 0);
+
   async function save() {
+    if (!firstDue) return;
     setBusy(true);
     setError(null);
     try {
@@ -57,10 +70,12 @@ export default function YeniGorev() {
           title: title.trim(),
           icon,
           assigneeId: assignee === POOL ? null : assignee,
-          dueAt: dues[dueIdx].date.toISOString(),
+          dueAt: firstDue.toISOString(),
           balValue: bal,
           penaltyValue: family!.penaltiesEnabled ? Math.floor(bal / 2) : 0,
           proofRequired: proof,
+          repeatDays,
+          dueTime: repeatDays ? time : null,
         },
         acting!.id,
       );
@@ -73,7 +88,7 @@ export default function YeniGorev() {
   }
 
   return (
-    <Screen footer={<Button label={t('saveTask')} icon="paper-plane-outline" onPress={save} loading={busy} disabled={!title.trim() || !dues[dueIdx]} />}>
+    <Screen footer={<Button label={t('saveTask')} icon="paper-plane-outline" onPress={save} loading={busy} disabled={!ready} />}>
       <TopBar title={t('newTask')} close />
 
       <Row gap={10} style={{ alignItems: 'flex-end' }}>
@@ -158,14 +173,59 @@ export default function YeniGorev() {
         </T>
       ) : null}
 
-      <T variant="label" color="textMuted">
-        {t('due')}
-      </T>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T variant="label" color="textMuted">
+          {t('repeat')}
+        </T>
+        <Pill label={t('repeatPlus')} fg={c.honeyDeep} bg={c.honeySoft} icon="star" />
+      </Row>
       <Row style={{ flexWrap: 'wrap' }}>
-        {dues.map((d, i) => (
-          <Chip key={d.label} label={d.label} icon="time-outline" selected={dueIdx === i} onPress={() => setDueIdx(i)} />
+        {(['once', 'daily', 'weekdays', 'custom'] as const).map((r) => (
+          <Chip
+            key={r}
+            label={t(r === 'once' ? 'repeatOnce' : r === 'daily' ? 'repeatDaily' : r === 'weekdays' ? 'repeatWeekdays' : 'repeatCustom')}
+            icon={r === 'once' ? 'radio-button-off' : 'repeat'}
+            selected={repeat === r}
+            onPress={() => setRepeat(r)}
+          />
         ))}
       </Row>
+      {repeat === 'custom' ? (
+        <Row gap={6} style={{ flexWrap: 'wrap' }}>
+          {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+            <Chip
+              key={d}
+              label={t(`day_${d}` as StringKey)}
+              selected={customDays.includes(d)}
+              onPress={() => setCustomDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]))}
+            />
+          ))}
+        </Row>
+      ) : null}
+
+      <T variant="label" color="textMuted">
+        {repeat === 'once' ? t('due') : t('dueTime')}
+      </T>
+      {repeat === 'once' ? (
+        <Row style={{ flexWrap: 'wrap' }}>
+          {dues.map((d, i) => (
+            <Chip key={d.label} label={d.label} icon="time-outline" selected={dueIdx === i} onPress={() => setDueIdx(i)} />
+          ))}
+        </Row>
+      ) : (
+        <>
+          <Row style={{ flexWrap: 'wrap' }}>
+            {REPEAT_TIMES.map((tm) => (
+              <Chip key={tm} label={tm} icon="time-outline" selected={time === tm} onPress={() => setTime(tm)} />
+            ))}
+          </Row>
+          {firstDue ? (
+            <T variant="caption" color="textMuted">
+              {t('firstDue', { when: dueLabel(firstDue.toISOString(), t, locale) })} · {t('repeatHint', { time })}
+            </T>
+          ) : null}
+        </>
+      )}
 
       <T variant="label" color="textMuted">
         {t('balValue')}

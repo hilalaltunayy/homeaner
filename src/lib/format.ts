@@ -1,5 +1,6 @@
 import type { Palette } from '@/constants/theme';
 import type { StringKey } from '@/i18n/strings';
+import { repeatKind } from './repeat';
 import type { AssignmentStatus } from './types';
 
 type T = (key: StringKey, params?: Record<string, string | number>) => string;
@@ -40,6 +41,15 @@ export function dueLabel(iso: string, t: T, locale: string) {
   if (dayDiff === 1) return `${t('tomorrow')} ${time}`;
   if (dayDiff === -1) return `${t('yesterday')} ${time}`;
   return d.toLocaleDateString(locale, { day: 'numeric', month: 'long' }) + ` ${time}`;
+}
+
+/** "Her gün", "Hafta içi" ya da "Pzt, Çar, Cum". */
+export function repeatSummary(days: number[] | null, t: T) {
+  const kind = repeatKind(days);
+  if (kind === 'once') return t('repeatOnce');
+  if (kind === 'daily') return t('repeatDaily');
+  if (kind === 'weekdays') return t('repeatWeekdays');
+  return [...(days ?? [])].sort().map((d) => t(`day_${d}` as StringKey)).join(', ');
 }
 
 export function greetingKey(): StringKey {

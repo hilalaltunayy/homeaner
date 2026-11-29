@@ -73,6 +73,7 @@ function RootNavigator() {
         <Stack.Screen name="onay" />
         <Stack.Screen name="ortada" />
         <Stack.Screen name="profil" />
+        <Stack.Screen name="bildirimler" />
         <Stack.Screen name="uye/yeni" options={{ presentation: 'modal' }} />
         <Stack.Screen name="uye/[id]" />
         <Stack.Screen name="pin" options={{ presentation: 'modal', gestureEnabled: false }} />

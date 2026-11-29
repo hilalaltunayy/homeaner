@@ -30,7 +30,7 @@ export default function UyeDetay() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [code, setCode] = useState<{ value: string; expires: number } | null>(null);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [confirm, setConfirm] = useState<'remove' | 'unlink' | null>(null);
 
   useEffect(() => {

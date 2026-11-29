@@ -15,3 +15,7 @@ verify_jwt = false
 # Zamanlanmış iş; x-cron-secret başlığıyla korunur.
 [functions.proof-cleanup]
 verify_jwt = false
+
+# Telefon bildirimi gönderici; zamanlanmış iş x-cron-secret ile çağırır.
+[functions.send-push]
+verify_jwt = false

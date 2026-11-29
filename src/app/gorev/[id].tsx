@@ -1,8 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { ChoreTile } from '@/components/task-row';
@@ -11,8 +12,9 @@ import { Avatar, BalBadge, Button, Card, ErrorText, Field, Pill, Row, Screen, T 
 import { Viz, type VizMood } from '@/components/viz';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { dueLabel, isOpen, statusMeta } from '@/lib/format';
+import { dueLabel, isOpen, repeatSummary, statusMeta } from '@/lib/format';
 import { repo, useQuery } from '@/lib/repo';
+import { vizEnabled } from '@/lib/supabase';
 import { useT } from '@/providers/prefs';
 import { useSession } from '@/providers/session';
 
@@ -39,7 +41,17 @@ export default function GorevDetay() {
   const { data: a, loading, error: loadError } = useQuery(() => repo.getAssignment(id), [id]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [note, setNote] = useState('');
+
+  // "Vız bakıyor" en fazla 90 saniye görünür: süre dolunca ekran kendiliğinden güncellensin
+  const submittedAt = a?.submittedAt;
+  useEffect(() => {
+    if (!submittedAt) return;
+    const left = new Date(submittedAt).getTime() + 90_000 - Date.now();
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, left) + 50);
+    return () => clearTimeout(timer);
+  }, [submittedAt]);
 
   async function run(key: string, fn: () => Promise<unknown>) {
     setBusy(key);
@@ -74,7 +86,10 @@ export default function GorevDetay() {
   const meta = statusMeta(a.status, c, t);
   const isMine = a.assigneeId === acting?.id;
   const canWork = isMine && isOpen(a.status);
-  const checking = a.status === 'submitted' && a.proofRequired && !a.ai;
+  // Vız açıksa ve kanıt son 90 saniyede geldiyse "bakıyor" göster; yoksa boşuna bekletme
+  const recent = a.submittedAt ? now - new Date(a.submittedAt).getTime() < 90_000 : false;
+  const checking = vizEnabled && a.status === 'submitted' && !!a.photoUrl && !a.ai && recent;
+  const waitingParent = a.status === 'submitted' && !checking && !a.ai && !isParent;
 
   const submit = (fromCamera: boolean) =>
     run(fromCamera ? 'camera' : 'library', async () => {
@@ -137,6 +152,36 @@ export default function GorevDetay() {
             </View>
           </Row>
         </Card>
+      ) : null}
+
+      {waitingParent ? (
+        <Card tone="soft">
+          <Row gap={12}>
+            <Viz size={56} mood="happy" />
+            <T style={{ flex: 1 }}>{t('proofSentToParent')}</T>
+          </Row>
+        </Card>
+      ) : null}
+
+      {a.repeatDays && a.repeatActive ? (
+        <Card>
+          <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <Row>
+              <Ionicons name="repeat" size={18} color={c.honeyDeep} />
+              <T variant="bodyBold">{t('repeatsLabel')}</T>
+            </Row>
+            <T variant="caption" color="textMuted">
+              {repeatSummary(a.repeatDays, t)}
+            </T>
+          </Row>
+          {isParent ? (
+            <Button variant="ghost" label={t('stopRepeat')} icon="stop-circle-outline" loading={busy === 'stop'} onPress={() => run('stop', () => repo.stopRepeat(a.taskId))} />
+          ) : null}
+        </Card>
+      ) : a.repeatDays && !a.repeatActive ? (
+        <T variant="caption" color="textMuted">
+          {t('repeatStopped')}
+        </T>
       ) : null}
 
       {a.status === 'open' && acting ? (

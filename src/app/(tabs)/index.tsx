@@ -23,6 +23,8 @@ export default function Bugun() {
   const { data: assignments } = useQuery(() => repo.listAssignments(fid), [fid]);
   const { data: balances } = useQuery(() => repo.balances(fid), [fid]);
   const { data: passes } = useQuery(() => repo.listPasses(fid, meId), [fid, meId]);
+  const { data: notes } = useQuery(() => repo.listNotifications(), [fid]);
+  const unread = (notes ?? []).filter((n) => !n.readAt).length;
 
   const byId = Object.fromEntries(members.map((m) => [m.id, m]));
   const all = assignments ?? [];
@@ -44,6 +46,22 @@ export default function Bugun() {
             {t(greetingKey())}, {acting?.displayName}
           </T>
         </View>
+        <Pressable
+          onPress={() => router.push('/bildirimler')}
+          accessibilityRole="button"
+          accessibilityLabel={unread ? `${t('notifications')} (${unread})` : t('notifications')}
+          testID="bell"
+          hitSlop={8}
+          style={[styles.bell, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <Ionicons name="notifications-outline" size={22} color={c.text} />
+          {unread ? (
+            <View style={[styles.badge, { backgroundColor: c.coral }]}>
+              <T variant="caption" style={{ color: '#FFFFFF', fontSize: 11, lineHeight: 14 }}>
+                {unread > 9 ? '9+' : unread}
+              </T>
+            </View>
+          ) : null}
+        </Pressable>
         <Pressable onPress={() => router.push('/profil')} accessibilityRole="button" accessibilityLabel={t('profile')} hitSlop={8}>
           {acting ? <Avatar name={acting.displayName} color={acting.avatarColor} size={44} /> : null}
         </Pressable>
@@ -140,6 +158,8 @@ function ActionCard({
 }
 
 const styles = StyleSheet.create({
+  bell: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
+  badge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   bubble: { borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'flex-start' },
   actionIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },

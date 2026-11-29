@@ -25,3 +25,9 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
   : null;
 
 export const PROOF_BUCKET = 'proofs';
+
+/**
+ * Vız (yapay zekâ) sunucuda açık mı? 5. adımda ai-gateway yayına alınınca .env'de
+ * EXPO_PUBLIC_VIZ_ENABLED=1 yapılır. Kapalıyken kanıtlar doğrudan ebeveyne gider, boşuna beklenmez.
+ */
+export const vizEnabled = process.env.EXPO_PUBLIC_VIZ_ENABLED === '1';

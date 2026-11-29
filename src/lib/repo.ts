@@ -5,10 +5,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Lang } from '@/i18n/strings';
 import { translate } from '@/providers/prefs';
 
+import { DEVICE_CODE_ALPHABET, DEVICE_CODE_MINUTES, PIN_RE } from './device-code';
 import { demoAssignments, demoFamily, demoLedger, demoMembers, demoRewards } from './demo-data';
-import { PROOF_BUCKET, supabase } from './supabase';
+import { nextOccurrence } from './repeat';
+import { PROOF_BUCKET, supabase, vizEnabled } from './supabase';
 import type {
   AiVerdict,
+  AppNotification,
   Assignment,
   ChatMessage,
   LedgerEntry,
@@ -54,6 +57,21 @@ export interface Repo {
   /** Çocuğun kendi cihazı için 15 dakikalık 6 haneli bağlama kodu. */
   createDeviceCode(memberId: string): Promise<string>;
   unlinkDevice(memberId: string): Promise<void>;
+
+  // --- Görev döngüsü ve bildirimler (3. adım) ---
+  listNotifications(): Promise<AppNotification[]>;
+  markAllNotificationsRead(): Promise<void>;
+  /** Tekrarlayan görevin bundan sonraki tekrarlarını durdurur (açıktaki iş kalır). */
+  stopRepeat(taskId: string): Promise<void>;
+  /** Telefon bildirimi için cihaz anahtarını kaydeder (sadece telefonda). */
+  registerPushToken(token: string, platform: 'ios' | 'android', locale: Lang): Promise<void>;
+  /**
+   * Kovandaki değişiklikleri canlı dinler (başka biri görev ekleyince / onaylayınca ekran tazelenir).
+   * Dönen fonksiyon dinlemeyi bırakır.
+   */
+  watch(familyId: string, userId: string): () => void;
+  /** Kovanın saat dilimini kaydeder (tekrarlayan görevlerin saati buna göre hesaplanır). */
+  setTimezone(familyId: string, timezone: string): Promise<void>;
 }
 
 export type NewMemberInput = {
@@ -64,11 +82,19 @@ export type NewMemberInput = {
 };
 
 export { DEVICE_CODE_MINUTES, DEVICE_CODE_RE, PIN_RE } from './device-code';
-import { DEVICE_CODE_ALPHABET, DEVICE_CODE_MINUTES, PIN_RE } from './device-code';
 
 // ---------- Değişiklik yayını: bir şey yazılınca açık ekranlar yenilenir ----------
 const listeners = new Set<() => void>();
 export const notifyChange = () => listeners.forEach((l) => l());
+// Canlı güncellemeler art arda gelebilir (onay → defter → bildirim); ekranları tek seferde tazele
+let pending: ReturnType<typeof setTimeout> | null = null;
+const notifyChangeSoon = () => {
+  if (pending) clearTimeout(pending);
+  pending = setTimeout(() => {
+    pending = null;
+    notifyChange();
+  }, 250);
+};
 /** Veri değişince çağrılacak fonksiyonu kaydeder; dönen fonksiyon kaydı siler. */
 export function onRepoChange(fn: () => void) {
   listeners.add(fn);
@@ -81,7 +107,8 @@ export function useQuery<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Çağıran bağımlılıkları kendisi verir (useEffect gibi)
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
   const run = useCallback(fn, deps);
 
   const load = useCallback(() => {
@@ -115,7 +142,16 @@ const demo = {
   archived: new Set<string>(),
   pins: new Map<string, { pin: string; failed: number; lockedUntil: number }>(),
   deviceCodes: new Map<string, { memberId: string; expires: number }>(),
+  notifications: [
+    { id: 'n1', kind: 'proof_submitted', params: { title: 'Odanı topla', name: 'Ali', bal: 15 }, assignmentId: 'a3', readAt: null, createdAt: new Date(Date.now() - 25 * 60_000).toISOString() },
+    { id: 'n2', kind: 'proof_submitted', params: { title: 'Oyuncaklarını kutuya topla', name: 'Ece', bal: 5 }, assignmentId: 'a6', readAt: null, createdAt: new Date(Date.now() - 55 * 60_000).toISOString() },
+    { id: 'n3', kind: 'member_joined', params: { name: 'Mehmet' }, assignmentId: null, readAt: new Date().toISOString(), createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString() },
+  ] as AppNotification[],
 };
+
+function demoNotify(kind: AppNotification['kind'], params: AppNotification['params'], assignmentId: string | null) {
+  demo.notifications.unshift({ id: `n${Date.now()}${Math.random()}`, kind, params, assignmentId, readAt: null, createdAt: new Date().toISOString() });
+}
 
 // Demo PIN'leri de cihazda saklanır; yoksa sayfa yenilenince çocuk modu açık ama PIN kayıp kalırdı.
 const DEMO_PINS_KEY = 'homeaner.demo.pins.v1';
@@ -236,15 +272,37 @@ const demoRepo: Repo = {
       parentNote: null,
       photoUrl: null,
       ai: null,
+      repeatDays: input.repeatDays ?? null,
+      repeatActive: true,
+      submittedAt: null,
     });
     notifyChange();
     return id;
   },
+  async listNotifications() {
+    return demo.notifications.map((n) => ({ ...n }));
+  },
+  async markAllNotificationsRead() {
+    const now = new Date().toISOString();
+    demo.notifications = demo.notifications.map((n) => (n.readAt ? n : { ...n, readAt: now }));
+    notifyChange();
+  },
+  async stopRepeat(taskId) {
+    demo.assignments = demo.assignments.map((a) => (a.taskId === taskId ? { ...a, repeatActive: false } : a));
+    notifyChange();
+  },
+  async registerPushToken() {},
+  watch() {
+    return () => {};
+  },
+  async setTimezone() {},
   async startAssignment(id) {
     patch(id, { status: 'in_progress' });
   },
   async submitProof(assignment, localUri, _note, lang) {
-    patch(assignment.id, { status: 'submitted', photoUrl: localUri, parentNote: null });
+    patch(assignment.id, { status: 'submitted', photoUrl: localUri, parentNote: null, submittedAt: new Date().toISOString() });
+    const who = demo.members.find((m) => m.id === assignment.assigneeId)?.displayName ?? '';
+    demoNotify('proof_submitted', { title: assignment.title, name: who, bal: assignment.balValue }, assignment.id);
     if (localUri) {
       await wait(1200); // Vız'in fotoğrafa bakma süresini taklit eder
       patch(assignment.id, { ai: { verdict: 'done', confidence: 88, explanation: translate(lang, 'vizDemoPhoto') } });
@@ -254,6 +312,8 @@ const demoRepo: Repo = {
     const a = demo.assignments.find((x) => x.id === id);
     if (!a || a.status !== 'open') throw new Error('E_ALREADY_CLAIMED');
     patch(id, { assigneeId: memberId, status: 'assigned' });
+    const who = demo.members.find((m) => m.id === memberId)?.displayName ?? '';
+    demoNotify('task_claimed', { title: a.title, name: who, bal: a.balValue }, id);
   },
   async pass(id, memberId) {
     demo.passes.add(`${id}:${memberId}`);
@@ -272,6 +332,24 @@ const demoRepo: Repo = {
     if (approve) {
       demo.ledger.unshift({ id: `l${Date.now()}`, memberId: a.assigneeId, kind: 'task_reward', balDelta: a.balValue, note: a.title, createdAt: new Date().toISOString() });
       patch(id, { status: 'approved', parentNote: note ?? null });
+      // Tekrarlayan görevse bir sonrakini üret (veritabanındaki generate_for_task'in demo karşılığı)
+      if (a.repeatDays && a.repeatActive) {
+        const hhmm = new Date(a.dueAt).toTimeString().slice(0, 5);
+        const next = nextOccurrence(a.repeatDays, hhmm, new Date(Math.max(Date.now(), new Date(a.dueAt).getTime())));
+        if (next) {
+          demo.assignments.push({
+            ...a,
+            id: `a${Date.now()}`,
+            dueAt: next.toISOString(),
+            status: 'assigned',
+            parentNote: null,
+            photoUrl: null,
+            ai: null,
+            submittedAt: null,
+          });
+          notifyChange();
+        }
+      }
     } else {
       patch(id, { status: 'in_progress', parentNote: note ?? 'Bir daha bakar mısın?', ai: null, photoUrl: null });
     }
@@ -321,6 +399,8 @@ type AssignmentRow = {
     penalty_value: number;
     proof_required: boolean;
     created_by: string | null;
+    repeat_days: number[] | null;
+    active: boolean;
   } | null;
   submissions: {
     photo_path: string | null;
@@ -331,7 +411,7 @@ type AssignmentRow = {
 
 const ASSIGNMENT_SELECT =
   'id, task_id, family_id, assignee_id, due_at, status, parent_note,' +
-  ' tasks(title, description, icon, bal_value, penalty_value, proof_required, created_by),' +
+  ' tasks(title, description, icon, bal_value, penalty_value, proof_required, created_by, repeat_days, active),' +
   ' submissions(photo_path, created_at, ai_checks(verdict, confidence, explanation, created_at))';
 
 const latest = <T extends { created_at: string }>(rows: T[] | undefined) =>
@@ -357,8 +437,15 @@ function mapAssignment(r: AssignmentRow, photoUrl: string | null = null): Assign
     parentNote: r.parent_note,
     photoUrl,
     ai: check ? { verdict: check.verdict, confidence: check.confidence, explanation: check.explanation } : null,
+    repeatDays: r.tasks?.repeat_days ?? null,
+    repeatActive: r.tasks?.active ?? true,
+    submittedAt: sub?.created_at ?? null,
   };
 }
+
+/** Bitmiş görevlerin sadece son 30 günü yüklenir; uygulama zamanla yavaşlamasın. */
+const RECENT_DAYS = 30;
+const ACTIVE_STATUSES = '(open,assigned,in_progress,submitted,expired)';
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -426,10 +513,29 @@ function makeSupabaseRepo(): Repo {
       }));
     },
     async listAssignments(familyId) {
+      const since = new Date(Date.now() - RECENT_DAYS * 86_400_000).toISOString();
       const rows = must(
-        await db.from('task_assignments').select(ASSIGNMENT_SELECT).eq('family_id', familyId).order('due_at'),
-      );
-      return (rows as unknown as AssignmentRow[]).map((r) => mapAssignment(r));
+        await db
+          .from('task_assignments')
+          .select(ASSIGNMENT_SELECT)
+          .eq('family_id', familyId)
+          .or(`status.in.${ACTIVE_STATUSES},due_at.gte.${since}`)
+          .order('due_at'),
+      ) as unknown as AssignmentRow[];
+      // Onay bekleyen kanıtların fotoğrafları (onay kuyruğunda kart üzerinde görünsün)
+      const paths = rows
+        .filter((r) => r.status === 'submitted')
+        .map((r) => latest(r.submissions)?.photo_path)
+        .filter((p): p is string => !!p);
+      const urls = new Map<string, string>();
+      if (paths.length) {
+        const signed = await db.storage.from(PROOF_BUCKET).createSignedUrls(paths, 60 * 30);
+        for (const s of signed.data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+      }
+      return rows.map((r) => {
+        const p = r.status === 'submitted' ? latest(r.submissions)?.photo_path : null;
+        return mapAssignment(r, p ? (urls.get(p) ?? null) : null);
+      });
     },
     async getAssignment(id) {
       const row = must(await db.from('task_assignments').select(ASSIGNMENT_SELECT).eq('id', id).maybeSingle());
@@ -455,10 +561,50 @@ function makeSupabaseRepo(): Repo {
           p_bal_value: input.balValue,
           p_penalty_value: input.penaltyValue,
           p_proof_required: input.proofRequired,
+          p_repeat_days: input.repeatDays?.length ? input.repeatDays : null,
+          p_due_time: input.repeatDays?.length ? input.dueTime : null,
         }),
       );
       notifyChange();
       return id as string;
+    },
+    async listNotifications() {
+      const rows = must(await db.from('notifications').select('id, kind, params, assignment_id, read_at, created_at').order('created_at', { ascending: false }).limit(60));
+      return (rows as any[]).map((n) => ({
+        id: n.id,
+        kind: n.kind,
+        params: n.params ?? {},
+        assignmentId: n.assignment_id,
+        readAt: n.read_at,
+        createdAt: n.created_at,
+      }));
+    },
+    async markAllNotificationsRead() {
+      must(await db.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null).select('id'));
+      notifyChange();
+    },
+    async stopRepeat(taskId) {
+      must(await db.rpc('stop_repeat', { p_task_id: taskId }));
+      notifyChange();
+    },
+    async registerPushToken(token, platform, locale) {
+      must(await db.rpc('register_push_token', { p_token: token, p_platform: platform, p_locale: locale }));
+    },
+    async setTimezone(familyId, timezone) {
+      must(await db.from('families').update({ timezone }).eq('id', familyId).select('id'));
+    },
+    watch(familyId, userId) {
+      // Supabase Realtime: güvenlik kuralları (RLS) burada da geçerli; kişi sadece kendi kovanını duyar
+      const channel = db
+        .channel(`kovan-${familyId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'task_assignments', filter: `family_id=eq.${familyId}` }, notifyChangeSoon)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ledger_entries', filter: `family_id=eq.${familyId}` }, notifyChangeSoon)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'family_members', filter: `family_id=eq.${familyId}` }, notifyChangeSoon)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `recipient_user_id=eq.${userId}` }, notifyChangeSoon)
+        .subscribe();
+      return () => {
+        db.removeChannel(channel);
+      };
     },
     async startAssignment(id) {
       must(await db.rpc('start_assignment', { p_assignment_id: id }));
@@ -470,13 +616,16 @@ function makeSupabaseRepo(): Repo {
         path = `${assignment.familyId}/${assignment.id}/${Date.now()}.jpg`;
         const body = await (await fetch(localUri)).arrayBuffer();
         const up = await db.storage.from(PROOF_BUCKET).upload(path, body, { contentType: 'image/jpeg' });
-        if (up.error) throw new Error(up.error.message);
+        if (up.error) {
+          console.warn('[Homeaner] fotoğraf yüklenemedi:', up.error.message);
+          throw new Error('E_BAD_PHOTO_PATH'); // kullanıcıya "Fotoğraf yüklenemedi. Tekrar dene."
+        }
       }
       const submissionId = must(
         await db.rpc('submit_proof', { p_assignment_id: assignment.id, p_photo_path: path, p_note: note ?? null }),
       );
       notifyChange();
-      if (path) {
+      if (path && vizEnabled) {
         // Vız ön kontrolü: hata olsa bile görev ebeveyn onayına düşmüş olur.
         await db.functions.invoke('ai-gateway', { body: { kind: 'photo_check', submission_id: submissionId, lang } });
         notifyChange();

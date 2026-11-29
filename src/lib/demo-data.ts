@@ -27,11 +27,21 @@ export const demoMembers: Member[] = [
   { id: 'm-ece', familyId: demoFamily.id, userId: null, displayName: 'Ece', role: 'child', birthYear: 2018, avatarColor: '#6FD1A8' },
 ];
 
-const base = { familyId: demoFamily.id, description: null, parentNote: null, photoUrl: null, ai: null, penaltyValue: 0 };
+const base = {
+  familyId: demoFamily.id,
+  description: null,
+  parentNote: null,
+  photoUrl: null,
+  ai: null,
+  penaltyValue: 0,
+  repeatDays: null as number[] | null,
+  repeatActive: true,
+  submittedAt: null as string | null,
+};
 
 export const demoAssignments: Assignment[] = [
   { ...base, id: 'a1', taskId: 't1', title: 'Çamaşırları makineye at ve başlat', icon: 'laundry', assigneeId: 'm-ali', createdById: 'm-ayse', dueAt: at(0, 21), balValue: 10, penaltyValue: 5, proofRequired: true, status: 'assigned' },
-  { ...base, id: 'a2', taskId: 't2', title: 'Salonu süpür', icon: 'sweep', assigneeId: 'm-ece', createdById: 'm-ayse', dueAt: at(0, 21, 30), balValue: 15, penaltyValue: 7, proofRequired: true, status: 'in_progress' },
+  { ...base, id: 'a2', taskId: 't2', title: 'Salonu süpür', icon: 'sweep', repeatDays: [1, 3, 5], assigneeId: 'm-ece', createdById: 'm-ayse', dueAt: at(0, 21, 30), balValue: 15, penaltyValue: 7, proofRequired: true, status: 'in_progress' },
   {
     ...base,
     id: 'a3',
@@ -44,6 +54,7 @@ export const demoAssignments: Assignment[] = [
     balValue: 15,
     proofRequired: true,
     status: 'submitted',
+    submittedAt: at(0, 17),
     ai: { verdict: 'partial', confidence: 72, explanation: 'Zemin toplanmış ve yatak düzeltilmiş görünüyor. Sandalyenin üzerinde hâlâ kıyafetler var.' },
   },
   {
@@ -58,6 +69,7 @@ export const demoAssignments: Assignment[] = [
     balValue: 5,
     proofRequired: true,
     status: 'submitted',
+    submittedAt: at(0, 16, 30),
     ai: { verdict: 'done', confidence: 94, explanation: 'Oyuncaklar kutuda, halı boş görünüyor.' },
   },
   { ...base, id: 'a4', taskId: 't4', title: 'Çiçekleri sula', icon: 'plant', assigneeId: 'm-ece', createdById: 'm-mehmet', dueAt: at(-1, 19), balValue: 5, proofRequired: false, status: 'approved' },

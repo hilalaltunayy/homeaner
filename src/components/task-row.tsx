@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -36,6 +37,11 @@ export function TaskRow({ a, assignee }: { a: Assignment; assignee?: Member }) {
             <T variant="caption" color="textMuted">
               {dueLabel(a.dueAt, t, locale)}
             </T>
+            {a.repeatDays && a.repeatActive ? (
+              <View accessible accessibilityRole="image" accessibilityLabel={t('repeatsLabel')}>
+                <Ionicons name="repeat" size={14} color={c.textMuted} />
+              </View>
+            ) : null}
           </Row>
         </View>
         <View style={styles.right}>

@@ -1,14 +1,14 @@
 // Kanıt fotoğraflarını saklama süresi dolunca siler:
 // ebeveyn karar verdikten 7 gün sonra, karar verilmediyse yüklendikten 14 gün sonra.
 // Görev kaydı ve Vız notu kalır; sadece fotoğraf dosyası silinir.
-// Supabase Cron ile günde bir çağrılır (README'de kurulum). x-cron-secret başlığı zorunludur.
+// Zamanlanmış iş (pg_cron) her gece çağırır; x-cron-secret başlığı Vault'taki anahtarla doğrulanır.
 import { adminClient, json } from '../_shared/clients.ts';
 
 Deno.serve(async (req) => {
-  const secret = Deno.env.get('CRON_SECRET');
-  if (!secret || req.headers.get('x-cron-secret') !== secret) return json({ error: 'Yetkisiz' }, 401);
-
   const admin = adminClient();
+  const ok = await admin.rpc('check_cron_secret', { p_secret: req.headers.get('x-cron-secret') });
+  if (ok.error || ok.data !== true) return json({ error: 'Yetkisiz' }, 401);
+
   let removed = 0;
   for (let round = 0; round < 10; round++) {
     const { data, error } = await admin.rpc('expired_proof_paths', { p_limit: 200 });
