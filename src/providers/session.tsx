@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { demoFamily, demoMembers } from '@/lib/demo-data';
+import { repo } from '@/lib/repo';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { isParentRole, type Family, type Member } from '@/lib/types';
 
@@ -25,6 +26,7 @@ type SessionValue = {
   joinFamily(code: string, myName: string): Promise<void>;
   reloadFamily(): Promise<void>;
   actAs(memberId: string | null): void;
+  setPenalties(enabled: boolean): Promise<void>;
 };
 
 const Ctx = createContext<SessionValue | null>(null);
@@ -101,12 +103,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       isParent: acting ? isParentRole(acting.role) : false,
 
       async signIn(email, password) {
-        if (!supabase) throw new Error('Supabase bağlı değil. Demo ile devam edebilirsin.');
+        if (!supabase) throw new Error('notConfigured');
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw new Error(error.message);
       },
       async signUp(email, password) {
-        if (!supabase) throw new Error('Supabase bağlı değil. Demo ile devam edebilirsin.');
+        if (!supabase) throw new Error('notConfigured');
         const { error } = await supabase.auth.signUp({ email, password });
         if (error) throw new Error(error.message);
       },
@@ -150,8 +152,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       actAs(memberId) {
         setActingId(memberId);
       },
+      async setPenalties(enabled) {
+        if (!family) return;
+        await repo.setPenalties(family.id, enabled);
+        setFamily({ ...family, penaltiesEnabled: enabled });
+      },
     };
-  }, [status, isDemo, family, me, members, actingId, session, loadFamily]);
+  }, [status, isDemo, family, me, members, actingId, session, loadFamily]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

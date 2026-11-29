@@ -10,7 +10,7 @@ create extension if not exists pgcrypto;
 
 -- ============================================================ Tipler
 create type public.member_role as enum ('owner', 'parent', 'teen', 'child', 'helper');
-create type public.assignment_status as enum ('assigned', 'in_progress', 'submitted', 'approved', 'expired', 'penalized', 'forgiven');
+create type public.assignment_status as enum ('open', 'assigned', 'in_progress', 'submitted', 'approved', 'expired', 'penalized', 'forgiven', 'unclaimed');
 create type public.ledger_kind as enum ('task_reward', 'task_penalty', 'reward_redeem', 'deposit', 'bonus', 'adjustment');
 
 -- ============================================================ Tablolar
@@ -20,7 +20,7 @@ create table public.families (
   owner_id uuid not null references auth.users (id) on delete cascade,
   currency text not null default 'TRY',
   bal_rate numeric(10, 2) not null default 1 check (bal_rate >= 0),
-  penalties_enabled boolean not null default false,
+  penalties_enabled boolean not null default true, -- karar: ceza varsayılan açık, ebeveyn kapatabilir
   visibility text not null default 'private' check (visibility in ('private', 'league')),
   league_alias text,
   created_at timestamptz not null default now()
@@ -66,7 +66,7 @@ create table public.tasks (
   family_id uuid not null references public.families (id) on delete cascade,
   title text not null check (char_length(title) between 1 and 120),
   description text,
-  icon text not null default 'checkbox-outline',
+  icon text not null default 'task', -- src/components/icons.tsx anahtarları
   bal_value int not null default 5 check (bal_value between 0 and 1000),
   penalty_value int not null default 0 check (penalty_value between 0 and 1000),
   proof_required boolean not null default true,
@@ -79,9 +79,10 @@ create table public.task_assignments (
   id uuid primary key default gen_random_uuid(),
   task_id uuid not null references public.tasks (id) on delete cascade,
   family_id uuid not null references public.families (id) on delete cascade,
-  assignee_id uuid not null references public.family_members (id) on delete cascade,
+  assignee_id uuid references public.family_members (id) on delete cascade, -- null = ortada, kim isterse üstlenir
   due_at timestamptz not null,
   status public.assignment_status not null default 'assigned',
+  check ((status = 'open') = (assignee_id is null) or status = 'unclaimed'),
   parent_note text,
   decided_by uuid references public.family_members (id) on delete set null,
   decided_at timestamptz,
@@ -167,6 +168,7 @@ create table public.entitlements (
   status text not null check (status in ('active', 'expired', 'billing_issue')),
   expires_at timestamptz,
   will_renew boolean not null default true,
+  is_trial boolean not null default false, -- deneme süresinde AI hakkı daha sınırlı
   source text not null default 'revenuecat',
   updated_at timestamptz not null default now(),
   primary key (family_id, product)
@@ -179,6 +181,22 @@ create table public.ai_usage (
   messages int not null default 0,
   cost_usd numeric(10, 5) not null default 0,
   primary key (family_id, month)
+);
+
+-- Ücretsiz kullanıcıların toplam günlük AI harcaması. Tavanı aşınca Vız ücretsizlere ertesi güne kadar ara verir.
+-- Sadece service role yazar/okur (RLS açık, politika yok).
+create table public.ai_daily (
+  day date primary key,
+  free_cost_usd numeric(10, 5) not null default 0
+);
+
+-- Ortadaki görevde "geç" diyen üyeler; kaydırma destesinde bir daha gösterilmez.
+create table public.task_passes (
+  assignment_id uuid not null references public.task_assignments (id) on delete cascade,
+  member_id uuid not null references public.family_members (id) on delete cascade,
+  family_id uuid not null references public.families (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (assignment_id, member_id)
 );
 
 create table public.push_tokens (
@@ -259,6 +277,8 @@ alter table public.entitlements enable row level security;
 alter table public.ai_usage enable row level security;
 alter table public.push_tokens enable row level security;
 alter table public.league_entries enable row level security;
+alter table public.ai_daily enable row level security;
+alter table public.task_passes enable row level security;
 
 -- Okuma: kovan üyeleri
 create policy "uyeler kovani gorur" on public.families for select using (public.is_member(id));
@@ -276,20 +296,61 @@ create policy "uyeler kullanimi gorur" on public.ai_usage for select using (publ
 create policy "ebeveyn davetleri gorur" on public.invites for select using (public.is_parent(family_id));
 create policy "herkes sablonlari gorur" on public.task_templates for select using (auth.role() = 'authenticated');
 create policy "lig herkese acik" on public.league_entries for select using (auth.role() = 'authenticated');
+create policy "uyeler gecmeleri gorur" on public.task_passes for select using (public.is_member(family_id));
 
 -- Yazma: sadece ebeveynler, ve sadece durum/bal içermeyen alanlar
 create policy "ebeveyn kovani gunceller" on public.families for update using (public.is_parent(id)) with check (public.is_parent(id));
-create policy "ebeveyn uye ekler" on public.family_members for insert with check (public.is_parent(family_id) and user_id is null and role in ('child', 'teen', 'helper'));
+-- Üye ekleme add_member() fonksiyonundan geçer (ücretsiz plan sınırı orada kontrol edilir).
 create policy "ebeveyn uye gunceller" on public.family_members for update using (public.is_parent(family_id)) with check (public.is_parent(family_id));
 create policy "ebeveyn gorev gunceller" on public.tasks for update using (public.is_parent(family_id)) with check (public.is_parent(family_id));
 create policy "ebeveyn gorev siler" on public.tasks for delete using (public.is_parent(family_id));
 create policy "ebeveyn odul yonetir" on public.rewards for all using (public.is_parent(family_id)) with check (public.is_parent(family_id));
 create policy "uye hedef yonetir" on public.goals for all using (public.is_member(family_id)) with check (public.is_member(family_id));
 create policy "kendi push tokeni" on public.push_tokens for all using (user_id = auth.uid()) with check (user_id = auth.uid());
--- task_assignments, submissions, ai_checks, ledger_entries, entitlements, ai_usage için
+-- task_assignments, submissions, ai_checks, ledger_entries, entitlements, ai_usage, ai_daily, task_passes için
 -- istemci yazma politikası YOK: yazımlar aşağıdaki fonksiyonlar veya service role üzerinden.
 
+-- ============================================================ Plan sınırları
+-- Hata mesajları E_ ile başlayan kodlardır; uygulama bunları kullanıcının diline çevirir (src/i18n/strings.ts).
+create or replace function public.free_member_limit() returns int language sql immutable as $$ select 2 $$;
+create or replace function public.free_open_task_limit() returns int language sql immutable as $$ select 8 $$;
+
+create or replace function public.assert_member_slot(fid uuid)
+returns void language plpgsql stable security definer set search_path = public as $$
+begin
+  if not has_family_plus(fid) and (select count(*) from family_members where family_id = fid) >= free_member_limit() then
+    raise exception 'E_LIMIT_MEMBERS';
+  end if;
+end;
+$$;
+
+create or replace function public.assert_task_slot(fid uuid)
+returns void language plpgsql stable security definer set search_path = public as $$
+begin
+  if not has_family_plus(fid) and (
+    select count(*) from task_assignments
+    where family_id = fid and status in ('open', 'assigned', 'in_progress', 'submitted')
+  ) >= free_open_task_limit() then
+    raise exception 'E_LIMIT_TASKS';
+  end if;
+end;
+$$;
+
 -- ============================================================ İş akışı fonksiyonları
+-- Telefonu olmayan çocuk, genç ya da yardımcıyı kovana ekler (e-posta gerekmez).
+create or replace function public.add_member(p_family_id uuid, p_display_name text, p_role public.member_role, p_birth_year int, p_avatar_color text default '#FFC531')
+returns uuid language plpgsql security definer set search_path = public as $$
+declare mid uuid;
+begin
+  if not is_parent(p_family_id) then raise exception 'Sadece ebeveynler üye ekleyebilir'; end if;
+  if p_role not in ('child', 'teen', 'helper') then raise exception 'Bu rol davetle eklenir'; end if;
+  perform assert_member_slot(p_family_id);
+  insert into family_members (family_id, display_name, role, birth_year, avatar_color)
+    values (p_family_id, p_display_name, p_role, p_birth_year, p_avatar_color) returning id into mid;
+  return mid;
+end;
+$$;
+
 create or replace function public.create_family(p_name text, p_display_name text)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare fid uuid;
@@ -322,6 +383,7 @@ begin
   if auth.uid() is null then raise exception 'Giriş yapmalısın'; end if;
   select * into inv from invites where code = upper(p_code) and used_at is null and expires_at > now() for update;
   if not found then raise exception 'Davet kodu geçersiz veya süresi dolmuş'; end if;
+  perform assert_member_slot(inv.family_id);
   insert into family_members (family_id, user_id, display_name, role) values (inv.family_id, auth.uid(), p_display_name, inv.role);
   update invites set used_at = now() where id = inv.id;
   return inv.family_id;
@@ -335,23 +397,65 @@ create or replace function public.create_task(
 declare tid uuid; aid uuid;
 begin
   if not is_parent(p_family_id) then raise exception 'Sadece ebeveynler görev atayabilir'; end if;
-  if not exists (select 1 from family_members where id = p_assignee_id and family_id = p_family_id) then
+  -- p_assignee_id boşsa görev "ortaya" atılır: kim isterse üstlenir.
+  if p_assignee_id is not null and not exists (select 1 from family_members where id = p_assignee_id and family_id = p_family_id) then
     raise exception 'Bu kişi kovanda değil';
   end if;
+  perform assert_task_slot(p_family_id);
   insert into tasks (family_id, title, description, icon, bal_value, penalty_value, proof_required, created_by)
-    values (p_family_id, p_title, p_description, coalesce(p_icon, 'checkbox-outline'), p_bal_value, p_penalty_value, p_proof_required, my_member_id(p_family_id))
+    values (p_family_id, p_title, p_description, coalesce(p_icon, 'task'), p_bal_value, p_penalty_value, p_proof_required, my_member_id(p_family_id))
     returning id into tid;
-  insert into task_assignments (task_id, family_id, assignee_id, due_at)
-    values (tid, p_family_id, p_assignee_id, p_due_at) returning id into aid;
+  insert into task_assignments (task_id, family_id, assignee_id, due_at, status)
+    values (tid, p_family_id, p_assignee_id, p_due_at, case when p_assignee_id is null then 'open' else 'assigned' end::assignment_status)
+    returning id into aid;
   return aid;
 end;
+$$;
+
+-- Bir üye adına işlem yapabilir mi: üyenin kendi hesabı ya da (çocuk modu için) kovandaki bir ebeveyn.
+create or replace function public.can_act_as(p_member_id uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from family_members m
+    where m.id = p_member_id and (m.user_id = auth.uid() or is_parent(m.family_id))
+  );
 $$;
 
 -- Görevi yapabilecek kişi: atanan kişinin kendi hesabı veya (çocuk modu için) kovandaki bir ebeveyn.
 create or replace function public.can_act_on(a public.task_assignments)
 returns boolean language sql stable security definer set search_path = public as $$
   select is_parent(a.family_id)
-      or exists (select 1 from family_members where id = a.assignee_id and user_id = auth.uid());
+      or (a.assignee_id is not null and exists (select 1 from family_members where id = a.assignee_id and user_id = auth.uid()));
+$$;
+
+-- Ortadaki görevi üstlenme. Satır kilitlendiği için aynı anda kaydıran iki kişiden yalnızca ilki alır.
+create or replace function public.claim_assignment(p_assignment_id uuid, p_member_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare a task_assignments;
+begin
+  select * into a from task_assignments where id = p_assignment_id for update;
+  if not found or not can_act_as(p_member_id)
+     or not exists (select 1 from family_members where id = p_member_id and family_id = a.family_id) then
+    raise exception 'Bu görev üzerinde yetkin yok';
+  end if;
+  if a.status <> 'open' then raise exception 'E_ALREADY_CLAIMED'; end if;
+  update task_assignments set assignee_id = p_member_id, status = 'assigned' where id = a.id;
+end;
+$$;
+
+-- Ortadaki görevi "geç": o üyenin destesinde bir daha görünmez.
+create or replace function public.pass_assignment(p_assignment_id uuid, p_member_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare a task_assignments;
+begin
+  select * into a from task_assignments where id = p_assignment_id;
+  if not found or not can_act_as(p_member_id)
+     or not exists (select 1 from family_members where id = p_member_id and family_id = a.family_id) then
+    raise exception 'Bu görev üzerinde yetkin yok';
+  end if;
+  insert into task_passes (assignment_id, member_id, family_id) values (a.id, p_member_id, a.family_id)
+    on conflict do nothing;
+end;
 $$;
 
 create or replace function public.start_assignment(p_assignment_id uuid)
@@ -420,6 +524,10 @@ create or replace function public.process_overdue()
 returns void language plpgsql security definer set search_path = public as $$
 declare r record; current_bal int; penalty int;
 begin
+  -- Kimsenin üstlenmediği ortadaki görevler: ceza yok, sadece kapanır.
+  update task_assignments set status = 'unclaimed'
+    where status = 'open' and due_at < now();
+
   update task_assignments set status = 'expired'
     where status in ('assigned', 'in_progress') and due_at < now();
 
@@ -445,8 +553,27 @@ end;
 $$;
 revoke execute on function public.process_overdue() from public, anon, authenticated;
 
+-- Silinme zamanı gelen kanıt fotoğrafları: ebeveyn karar verdikten 7 gün sonra,
+-- karar verilmediyse yüklendikten 14 gün sonra. proof-cleanup Edge Function'ı kullanır.
+create or replace function public.expired_proof_paths(p_limit int default 200)
+returns table (submission_id uuid, photo_path text) language sql stable security definer set search_path = public as $$
+  select s.id, s.photo_path
+  from submissions s join task_assignments a on a.id = s.assignment_id
+  where s.photo_path is not null
+    and ((a.decided_at is not null and a.decided_at < now() - interval '7 days')
+         or s.created_at < now() - interval '14 days')
+  limit p_limit;
+$$;
+revoke execute on function public.expired_proof_paths(int) from public, anon, authenticated;
+
+create or replace function public.clear_proof_paths(p_ids uuid[])
+returns void language sql security definer set search_path = public as $$
+  update submissions set photo_path = null where id = any (p_ids);
+$$;
+revoke execute on function public.clear_proof_paths(uuid[]) from public, anon, authenticated;
+
 -- ============================================================ Depolama: kanıt fotoğrafları
--- Yol düzeni: {family_id}/{assignment_id}/{zaman}.jpg  — 30 gün sonra temizlenir (ayrı cron işi).
+-- Yol düzeni: {family_id}/{assignment_id}/{zaman}.jpg — kurallara göre 7–14 gün içinde silinir (yukarıda).
 insert into storage.buckets (id, name, public) values ('proofs', 'proofs', false) on conflict (id) do nothing;
 
 create policy "uyeler kanit fotolarini gorur" on storage.objects for select
@@ -456,11 +583,11 @@ create policy "uyeler kanit fotosu yukler" on storage.objects for insert
 
 -- ============================================================ Hazır görev şablonları
 insert into public.task_templates (title, icon, min_age, default_bal, proof_required) values
-  ('Oyuncaklarını topla', 'cube-outline', 3, 5, true),
-  ('Odanı topla', 'bed-outline', 6, 15, true),
-  ('Çöpü çıkar', 'trash-outline', 8, 5, false),
-  ('Sofrayı kur', 'restaurant-outline', 6, 5, true),
-  ('Salonu süpür', 'sparkles-outline', 9, 15, true),
-  ('Çamaşırları makineye at', 'shirt-outline', 10, 10, true),
-  ('Çiçekleri sula', 'leaf-outline', 5, 5, false),
-  ('Bulaşık makinesini boşalt', 'water-outline', 9, 10, true);
+  ('Oyuncaklarını topla', 'toys', 3, 5, true),
+  ('Odanı topla', 'bed', 6, 15, true),
+  ('Çöpü çıkar', 'trash', 8, 5, false),
+  ('Sofrayı kur', 'table', 6, 5, true),
+  ('Salonu süpür', 'sweep', 9, 15, true),
+  ('Çamaşırları makineye at', 'laundry', 10, 10, true),
+  ('Çiçekleri sula', 'plant', 5, 5, false),
+  ('Bulaşık makinesini boşalt', 'dishwasher', 9, 10, true);

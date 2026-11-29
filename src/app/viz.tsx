@@ -1,45 +1,60 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { TopBar } from '@/components/top-bar';
 import { Chip, ErrorText, Row, Screen, T } from '@/components/ui';
+import { useVizSpeech, Viz, type VizMood } from '@/components/viz';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { repo } from '@/lib/repo';
 import type { ChatMessage } from '@/lib/types';
+import { useT } from '@/providers/prefs';
 import { useSession } from '@/providers/session';
 
-const suggestions = ['Bu haftanın görevlerini adil dağıt', 'Ece 8 yaşında, ona uygun görevler öner', 'Bu hafta kim ne yaptı?'];
-
-export default function Viz() {
+export default function VizChat() {
   const c = useTheme();
+  const { t, tError, lang } = useT();
   const { family, acting } = useSession();
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: 'assistant', content: `Merhaba ${acting?.displayName ?? ''}! Ben Vız. Görev oluşturmak, dağıtmak ya da kovanın haftasını özetlemek için bana yazabilirsin.` },
-  ]);
+  const [history, setHistory] = useState<ChatMessage[]>([]); // modele giden konuşma
+  const [speaking, setSpeaking] = useState<string | null>(t('vizHello', { name: acting?.displayName ?? '' }));
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [after, setAfter] = useState<VizMood>('idle');
+  const speech = useVizSpeech(speaking);
+
+  // Konuşma bitince geçmişe yaz ve kısa bir gülümseme
+  useEffect(() => {
+    if (speech.speaking || !speaking) return;
+    const id = setTimeout(() => setAfter('idle'), 1500);
+    return () => clearTimeout(id);
+  }, [speech.speaking, speaking]);
+
+  const mood: VizMood = error ? 'worried' : busy ? 'listen' : speech.speaking ? 'talk' : input ? 'listen' : after;
 
   async function send(text: string) {
     const content = text.trim();
     if (!content || busy) return;
-    const next: ChatMessage[] = [...messages, { role: 'user', content }];
-    setMessages(next);
+    const next: ChatMessage[] = [...history, { role: 'user', content }];
+    setHistory(next);
     setInput('');
     setBusy(true);
     setError(null);
     try {
-      // İlk karşılama mesajı modelin geçmişine gitmez; konuşma kullanıcıyla başlamalı.
-      const reply = await repo.askViz(family!.id, next.slice(1));
-      setMessages([...next, { role: 'assistant', content: reply }]);
+      const reply = await repo.askViz(family!.id, next, lang);
+      setHistory([...next, { role: 'assistant', content: reply }]);
+      setSpeaking(reply);
+      setAfter('happy');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(tError(e));
     } finally {
       setBusy(false);
     }
   }
+
+  // Ekranda: önceki mesajlar + Vız'in şu an söylediği (harf harf)
+  const shownHistory = speech.speaking ? history.slice(0, -1) : history;
 
   return (
     <Screen
@@ -48,7 +63,7 @@ export default function Viz() {
           <TextInput
             value={input}
             onChangeText={setInput}
-            placeholder="Vız'e yaz…"
+            placeholder={t('vizPh')}
             placeholderTextColor={c.textMuted}
             style={[styles.input, { color: c.text }]}
             onSubmitEditing={() => send(input)}
@@ -58,14 +73,18 @@ export default function Viz() {
             onPress={() => send(input)}
             disabled={busy || !input.trim()}
             accessibilityRole="button"
-            accessibilityLabel="Gönder"
+            accessibilityLabel={t('send')}
             style={[styles.send, { backgroundColor: c.honey, opacity: busy || !input.trim() ? 0.5 : 1 }]}>
             <Ionicons name="arrow-up" size={20} color={c.onHoney} />
           </Pressable>
         </Row>
       }>
       <TopBar title="Vız" close />
-      {messages.map((m, i) => (
+      <View style={styles.stage}>
+        <Viz size={170} mood={mood} mouth={speech.mouth} />
+      </View>
+
+      {shownHistory.map((m, i) => (
         <View
           key={i}
           style={[
@@ -77,16 +96,23 @@ export default function Viz() {
           <T style={m.role === 'user' ? { color: c.onHoney } : undefined}>{m.content}</T>
         </View>
       ))}
+
+      {speech.speaking || (speaking && history.length === 0) ? (
+        <View style={[styles.bubble, { alignSelf: 'flex-start', backgroundColor: c.surface, borderColor: c.border, borderWidth: 1 }]}>
+          <T>{speech.speaking ? speech.shown : speaking}</T>
+        </View>
+      ) : null}
+
       {busy ? (
         <T variant="caption" color="textMuted">
-          Vız düşünüyor…
+          {t('vizThinking')}
         </T>
       ) : null}
       <ErrorText message={error} />
-      {messages.length === 1 ? (
+      {history.length === 0 && !speech.speaking ? (
         <Row style={{ flexWrap: 'wrap' }}>
-          {suggestions.map((s) => (
-            <Chip key={s} label={s} onPress={() => send(s)} />
+          {(['vizSuggest1', 'vizSuggest2', 'vizSuggest3'] as const).map((k) => (
+            <Chip key={k} label={t(k)} onPress={() => send(t(k))} />
           ))}
         </Row>
       ) : null}
@@ -95,6 +121,7 @@ export default function Viz() {
 }
 
 const styles = StyleSheet.create({
+  stage: { alignItems: 'center', paddingVertical: 4 },
   bubble: { maxWidth: '85%', borderRadius: Radius.lg, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
   composer: { borderWidth: 1, borderRadius: Radius.pill, paddingLeft: Spacing.lg, paddingRight: 6, paddingVertical: 6 },
   input: { flex: 1, fontFamily: Fonts.body, fontSize: 16, minHeight: 40 },

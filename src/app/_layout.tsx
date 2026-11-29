@@ -4,18 +4,15 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
 
 import { Colors } from '@/constants/theme';
+import { PrefsProvider, usePrefs } from '@/providers/prefs';
 import { SessionProvider, useSession } from '@/providers/session';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const scheme = useColorScheme();
-  const c = Colors[scheme === 'dark' ? 'dark' : 'light'];
-  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const [fontsLoaded] = useFonts({
     Baloo2_700Bold,
     Baloo2_800ExtraBold,
@@ -25,15 +22,26 @@ export default function RootLayout() {
   });
 
   return (
+    <PrefsProvider>
+      <Themed>
+        <SessionProvider>{fontsLoaded ? <RootNavigator /> : null}</SessionProvider>
+      </Themed>
+    </PrefsProvider>
+  );
+}
+
+function Themed({ children }: { children: ReactNode }) {
+  const { scheme } = usePrefs();
+  const c = Colors[scheme];
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  return (
     <ThemeProvider
       value={{
         ...base,
         colors: { ...base.colors, background: c.bg, card: c.surface, text: c.text, border: c.border, primary: c.honeyDeep },
       }}>
-      <SessionProvider>
-        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        {fontsLoaded ? <RootNavigator /> : null}
-      </SessionProvider>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {children}
     </ThemeProvider>
   );
 }
@@ -61,6 +69,9 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="gorev/[id]" />
         <Stack.Screen name="gorev/yeni" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="onay" />
+        <Stack.Screen name="ortada" />
+        <Stack.Screen name="profil" />
         <Stack.Screen name="viz" options={{ presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>

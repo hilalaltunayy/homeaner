@@ -1,0 +1,464 @@
+<title>Her Yer Her Yerde · Tasarım Çalışması</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: tek sütun stüdyo sunumu; her bölüm bir karar: logo → ikon dili → menü → Vız → kaydırarak onay */
+:root{
+  --bal:#FFC531; --bal-koyu:#B37F00; --bal-zemin:#FFF1C9;
+  --krem:#FFF9EC; --yuzey:#FFFFFF; --yuzey2:#FFF4DC;
+  --murekkep:#2A2430; --soluk:#6E6474; --cizgi:#EADFCB;
+  --mercan:#E8603F; --mercan-zemin:#FFE4DB; --nane:#1F9E73; --nane-zemin:#DDF5EB;
+  --kanat:rgba(170,215,240,.75);
+  --golge:0 10px 30px rgba(42,36,48,.12);
+  --f-baslik:"Baloo 2","Nunito",system-ui,sans-serif;
+  --f-govde:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --krem:#1B171F;--yuzey:#25202A;--yuzey2:#2E2833;--murekkep:#F4EEE3;--soluk:#B5AAB8;--cizgi:#3A3340;
+  --bal-zemin:#3A3020;--bal-koyu:#FFC531;--mercan:#FF8A6E;--mercan-zemin:#40261F;--nane:#45CC9C;--nane-zemin:#1C3A2F;
+  --kanat:rgba(170,215,240,.35);--golge:0 10px 30px rgba(0,0,0,.45);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --krem:#1B171F;--yuzey:#25202A;--yuzey2:#2E2833;--murekkep:#F4EEE3;--soluk:#B5AAB8;--cizgi:#3A3340;
+  --bal-zemin:#3A3020;--bal-koyu:#FFC531;--mercan:#FF8A6E;--mercan-zemin:#40261F;--nane:#45CC9C;--nane-zemin:#1C3A2F;
+  --kanat:rgba(170,215,240,.35);--golge:0 10px 30px rgba(0,0,0,.45);color-scheme:dark}
+
+body{background:var(--krem);color:var(--murekkep);font-family:var(--f-govde);font-size:16px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 72px}
+h1,h2,h3{font-family:var(--f-baslik);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.2rem,6vw,3.2rem);font-weight:800}
+h2{font-size:1.7rem;font-weight:700;margin-bottom:8px}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.eyebrow{font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--bal-koyu)}
+.lead{color:var(--soluk);font-size:1.05rem}
+section{padding-top:52px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.card{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:18px;padding:16px;min-width:0}
+.pick{border:2px solid var(--bal)}
+.tag{display:inline-block;font-size:.72rem;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--bal);color:#2A2430;letter-spacing:.04em}
+.muted{color:var(--soluk);font-size:.9rem}
+.note{background:var(--bal-zemin);border-radius:14px;padding:14px 16px;margin-top:14px}
+.note p:last-child{margin:0}
+
+/* Logo kartları */
+.logo-stage{display:flex;align-items:center;justify-content:center;gap:14px;height:150px;border-radius:14px;background:var(--yuzey2);margin-bottom:12px}
+.app-icon{width:64px;height:64px;border-radius:15px;display:grid;place-items:center;box-shadow:var(--golge)}
+.app-icon.bal{background:#FFC531}.app-icon.krem{background:#FFF9EC}.app-icon.ink{background:#2A2430}
+.lockup{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:22px;border-radius:18px;background:var(--yuzey);border:1px solid var(--cizgi);margin-top:14px}
+.wordmark{font-family:var(--f-baslik);font-weight:800;font-size:clamp(1.6rem,5vw,2.4rem);letter-spacing:-.01em;line-height:1}
+.wordmark span{color:var(--bal-koyu)}
+.sizes{display:flex;align-items:end;gap:18px;margin-left:auto;flex-wrap:wrap}
+.sizes figure{margin:0;text-align:center;font-size:.72rem;color:var(--soluk)}
+
+/* İkonlar */
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.ico{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:.85rem;font-weight:700}
+.tile{width:56px;height:56px;border-radius:17px;background:var(--bal-zemin);display:grid;place-items:center;color:var(--murekkep)}
+.tile svg{width:30px;height:30px}
+.duo{fill:var(--bal);fill-opacity:.9}
+
+/* Telefon maketleri */
+.phones{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+.phone{width:300px;max-width:100%;border-radius:38px;padding:10px;background:#141116;box-shadow:var(--golge)}
+.screen{border-radius:30px;overflow:hidden;height:560px;position:relative;display:flex;flex-direction:column}
+.screen.light{background:#FFF9EC;color:#2A2430}
+.screen.dark{background:#1B171F;color:#F4EEE3}
+.scr-body{padding:22px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.scr-body .hi{font-family:var(--f-baslik);font-weight:700;font-size:1.35rem;line-height:1.1}
+.mini{border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;font-size:.82rem;font-weight:700}
+.light .mini{background:#fff;border:1px solid #EADFCB}.dark .mini{background:#25202A;border:1px solid #3A3340}
+.mini .t{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}
+.light .mini .t{background:#FFF1C9}.dark .mini .t{background:#3A3020}
+.mini .t svg{width:22px;height:22px}
+.balchip{margin-left:auto;font-size:.72rem;padding:2px 8px;border-radius:999px;background:#FFC531;color:#2A2430;white-space:nowrap}
+.tabbar{position:absolute;left:12px;right:12px;bottom:14px;height:66px;border-radius:26px;display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+.light .tabbar{background:#fff;box-shadow:0 8px 24px rgba(42,36,48,.16)}
+.dark .tabbar{background:#2E2833;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.62rem;font-weight:800;padding:6px 9px;border-radius:16px;opacity:.6}
+.tab svg{width:22px;height:22px}
+.tab.on{opacity:1}
+.light .tab.on{background:#FFF1C9}.dark .tab.on{background:#3A3020;color:#FFC531}
+.viz-tab{width:62px;height:62px;border-radius:50%;background:#FFC531;margin-top:-34px;display:grid;place-items:center;border:5px solid}
+.light .viz-tab{border-color:#FFF9EC}.dark .viz-tab{border-color:#1B171F}
+
+/* Vız sahnesi */
+.viz-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center}
+@media (max-width:720px){.viz-wrap{grid-template-columns:1fr}}
+.viz-stage{background:radial-gradient(circle at 50% 60%,var(--bal-zemin),var(--yuzey2) 70%);border-radius:24px;height:340px;display:grid;place-items:center;position:relative;overflow:hidden}
+.viz-stage svg.viz{width:240px;height:240px;overflow:visible}
+.bubble{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:var(--yuzey);border:1px solid var(--cizgi);border-radius:16px;padding:8px 14px;font-weight:700;font-size:.9rem;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--golge)}
+.states{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.btn{font:inherit;font-weight:800;border-radius:999px;padding:8px 14px;border:1.5px solid var(--cizgi);background:var(--yuzey);color:var(--murekkep);cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--bal);border-color:var(--bal);color:#2A2430}
+.btn:focus-visible{outline:3px solid var(--bal-koyu);outline-offset:2px}
+
+/* Vız animasyonları */
+.viz .body-g{transform-box:fill-box;transform-origin:50% 100%;animation:float 3.2s ease-in-out infinite}
+.viz .wing{transform-box:fill-box;animation:flap .22s ease-in-out infinite alternate}
+.viz .wing.l{transform-origin:100% 80%}.viz .wing.r{transform-origin:0% 80%}
+.viz .ant{transform-box:fill-box;transform-origin:50% 100%;animation:wiggle 2.6s ease-in-out infinite}
+.viz .ant.r{animation-delay:-1.3s}
+.viz .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+.viz .pupils{animation:look 7s ease-in-out infinite}
+.viz .m{opacity:0;transition:opacity .15s}
+.viz[data-state="idle"] .m-smile,.viz[data-state="listen"] .m-smile{opacity:1}
+.viz[data-state="talk"] .m-talk{opacity:1}
+.viz[data-state="talk"] .m-talk{transform-box:fill-box;transform-origin:center;animation:talk .18s ease-in-out infinite alternate}
+.viz[data-state="happy"] .m-happy,.viz[data-state="party"] .m-happy{opacity:1}
+.viz[data-state="worry"] .m-worry{opacity:1}
+.viz .brow{opacity:0;transition:opacity .2s}
+.viz[data-state="worry"] .brow{opacity:1}
+.viz[data-state="happy"] .eye,.viz[data-state="party"] .eye{animation:none;transform:scaleY(.25) translateY(6px)}
+.viz[data-state="happy"] .pupils,.viz[data-state="party"] .pupils{opacity:0}
+.viz .happy-eyes{opacity:0}
+.viz[data-state="happy"] .happy-eyes,.viz[data-state="party"] .happy-eyes{opacity:1}
+.viz[data-state="party"] .body-g{animation:bounce .5s ease-in-out infinite alternate}
+.viz[data-state="listen"] .body-g{animation:tilt 1.6s ease-in-out infinite alternate}
+.viz .conf{opacity:0}
+.viz[data-state="party"] .conf{opacity:1;animation:pop 1.2s ease-out infinite}
+.viz[data-state="party"] .conf:nth-child(2n){animation-delay:.3s}
+.viz[data-state="party"] .conf:nth-child(3n){animation-delay:.6s}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes flap{to{transform:rotate(18deg) scaleY(.85)}}
+.viz .wing.l{animation-name:flapL}
+@keyframes flapL{to{transform:rotate(-18deg) scaleY(.85)}}
+@keyframes wiggle{50%{transform:rotate(9deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes look{0%,20%{transform:translate(0,0)}28%,45%{transform:translate(5px,-2px)}55%,70%{transform:translate(-5px,1px)}80%,100%{transform:translate(0,0)}}
+@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@keyframes bounce{to{transform:translateY(-22px) rotate(-4deg)}}
+@keyframes tilt{to{transform:rotate(-7deg)}}
+@keyframes pop{0%{transform:translate(0,0) scale(.4);opacity:0}20%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1) rotate(120deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){.viz *,.viz{animation:none!important}}
+
+/* Kaydırarak onay */
+.swipe-area{position:relative;height:420px;max-width:360px;margin:16px auto 0}
+.scard{position:absolute;inset:0 0 70px 0;border-radius:24px;background:var(--yuzey);border:1px solid var(--cizgi);box-shadow:var(--golge);overflow:hidden;touch-action:pan-y;user-select:none;cursor:grab;display:flex;flex-direction:column}
+.scard:active{cursor:grabbing}
+.scard .ph{flex:1;display:grid;place-items:center;position:relative}
+.scard .ph svg{width:96px;height:96px;opacity:.85}
+.scard .info{padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.scard .vz{font-size:.85rem;color:var(--soluk)}
+.stamp{position:absolute;top:18px;font-family:var(--f-baslik);font-weight:800;font-size:1.4rem;padding:2px 12px;border:3px solid;border-radius:12px;opacity:0;transform:rotate(-12deg)}
+.stamp.ok{left:16px;color:var(--nane);border-color:var(--nane)}
+.stamp.no{right:16px;color:var(--mercan);border-color:var(--mercan);transform:rotate(12deg)}
+.swipe-actions{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:16px}
+.round{width:58px;height:58px;border-radius:50%;border:none;display:grid;place-items:center;cursor:pointer;box-shadow:var(--golge)}
+.round.no{background:var(--mercan-zemin);color:var(--mercan)}.round.ok{background:var(--nane);color:#fff}
+.round svg{width:26px;height:26px}
+.round:focus-visible{outline:3px solid var(--bal-koyu);outline-offset:3px}
+.done-msg{text-align:center;padding-top:120px;color:var(--soluk);font-weight:700}
+.log{font-size:.85rem;color:var(--soluk);text-align:center;min-height:1.4em;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--cizgi);vertical-align:top}
+th{font-family:var(--f-baslik)}
+.tbl{overflow-x:auto;border:1px solid var(--cizgi);border-radius:14px;background:var(--yuzey);margin-top:12px}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Ortak ikon seti: 24'lük ızgara, 1.8 çizgi, yuvarlak uç, bal rengi ikinci ton -->
+    <symbol id="i-camasir" viewBox="0 0 24 24"><rect x="3.5" y="2.5" width="17" height="19" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="13.5" r="5" class="duo"/><circle cx="12" cy="13.5" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 14.5c1-1 2-1 3 0s2 1 3 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7 6h3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16.8" cy="6" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="i-supurge" viewBox="0 0 24 24"><path d="M15.5 2.5 11 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 11.5h9l1.6 8.4a1.3 1.3 0 0 1-1.3 1.6H6.7a1.3 1.3 0 0 1-1.3-1.6Z" class="duo"/><path d="M7 11.5h9l1.6 8.4a1.3 1.3 0 0 1-1.3 1.6H6.7a1.3 1.3 0 0 1-1.3-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 15.5v5.5M11.5 15.5v5.5M14 15.5v5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-yatak" viewBox="0 0 24 24"><rect x="5" y="8.5" width="6" height="4.5" rx="1.8" class="duo"/><path d="M3 5.5V19M3 13.5h18V19M3 16.5h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="5" y="8.5" width="6" height="4.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-cop" viewBox="0 0 24 24"><path d="M5.5 7.5h13l-1.1 12.2a1.8 1.8 0 0 1-1.8 1.6H8.4a1.8 1.8 0 0 1-1.8-1.6Z" class="duo"/><path d="M5.5 7.5h13l-1.1 12.2a1.8 1.8 0 0 1-1.8 1.6H8.4a1.8 1.8 0 0 1-1.8-1.6ZM3.5 7.5h17M9.5 7.5V4.3h5v3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11.5v6M14 11.5v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-oyuncak" viewBox="0 0 24 24"><rect x="3" y="12.5" width="8" height="8" rx="2" class="duo"/><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="12.5" width="8" height="8" rx="2"/><rect x="13" y="12.5" width="8" height="8" rx="2"/><rect x="8" y="3.5" width="8" height="8" rx="2"/></g><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><path d="M15.5 16.5h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-bitki" viewBox="0 0 24 24"><path d="M6.5 14h11l-1.6 6.5a1.4 1.4 0 0 1-1.4 1H9.5a1.4 1.4 0 0 1-1.4-1Z" class="duo"/><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14h11l-1.6 6.5a1.4 1.4 0 0 1-1.4 1H9.5a1.4 1.4 0 0 1-1.4-1Z"/><path d="M12 14V9.5"/><path d="M12 10C12 6.5 9.5 4.5 5.5 4.5 5.5 8 8 10 12 10Z"/><path d="M12 11.5c0-3 2-5 5.5-5 0 3-2.2 5-5.5 5Z"/></g></symbol>
+    <symbol id="i-sofra" viewBox="0 0 24 24"><circle cx="12" cy="13" r="5.2" class="duo"/><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="5.2"/><path d="M3.5 4v5a2 2 0 0 0 2 2v9M5.5 4v4M20.5 4c-1.6 0-2.5 2-2.5 5s1 3 2.5 3v8"/></g></symbol>
+    <symbol id="i-bulasik" viewBox="0 0 24 24"><rect x="3.5" y="3" width="17" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 8h17" stroke="currentColor" stroke-width="1.8"/><path d="M7 12.5h10v4.5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2Z" class="duo"/><path d="M7 12.5h10v4.5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="5.5" r="1" fill="currentColor"/><path d="M11 5.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <!-- Menü ikonları -->
+    <symbol id="t-bugun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" class="duo"/><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></symbol>
+    <symbol id="t-gorev" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="4" class="duo"/><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="4"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/></g></symbol>
+    <symbol id="t-kavanoz" viewBox="0 0 24 24"><path d="M6 10h12v8.5a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3Z" class="duo"/><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7.5 3h9v3.5h-9z"/><path d="M7.5 6.5C5.6 7.3 5 8.5 5 10.5v8a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-8c0-2-.6-3.2-2.5-4"/></g></symbol>
+    <symbol id="t-kovan" viewBox="0 0 24 24"><path d="M12 2.8 19.5 7v8.6L12 20 4.5 15.6V7Z" class="duo"/><path d="M12 2.8 19.5 7v8.6L12 20 4.5 15.6V7Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 15.5c.8-1.6 2-2.4 3.5-2.4s2.7.8 3.5 2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <!-- Küçük Vız yüzü (menü ortası) -->
+    <symbol id="viz-mini" viewBox="0 0 40 40"><path d="M14 9 11 3M26 9l3-6" stroke="#2A2430" stroke-width="2.2" stroke-linecap="round"/><circle cx="11" cy="3" r="2" fill="#2A2430"/><circle cx="29" cy="3" r="2" fill="#2A2430"/><circle cx="14.5" cy="20" r="3.2" fill="#2A2430"/><circle cx="25.5" cy="20" r="3.2" fill="#2A2430"/><circle cx="15.5" cy="19" r="1" fill="#fff"/><circle cx="26.5" cy="19" r="1" fill="#fff"/><path d="M15.5 27c2.6 2.4 6.4 2.4 9 0" fill="none" stroke="#2A2430" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="10" cy="25" rx="2.4" ry="1.5" fill="#FF9A7E" opacity=".8"/><ellipse cx="30" cy="25" rx="2.4" ry="1.5" fill="#FF9A7E" opacity=".8"/></symbol>
+    <!-- Logo A: Petek Ev -->
+    <symbol id="logo-a" viewBox="0 0 120 120"><path d="M60 14 99 36.5v47L60 106 21 83.5v-47Z" fill="#FFC531" stroke="#FFC531" stroke-width="10" stroke-linejoin="round"/><path d="m41 62 13 13 26-27" fill="none" stroke="#2A2430" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="logo-a-ink" viewBox="0 0 120 120"><path d="M60 14 99 36.5v47L60 106 21 83.5v-47Z" fill="#FFF9EC" stroke="#FFF9EC" stroke-width="10" stroke-linejoin="round"/><path d="m41 62 13 13 26-27" fill="none" stroke="#2A2430" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<main class="wrap">
+  <div class="eyebrow">Tasarım çalışması · v0.1</div>
+  <h1>Her Yer Her Yerde</h1>
+  <p class="lead">Logo, ikon dili, alt menü, Vız karakteri ve kaydırarak onay. Her bölüm bir karar; önerdiğim seçenek sarı çerçeveli.</p>
+
+  <!-- ============================================ LOGO -->
+  <section id="logo">
+    <h2>Logo</h2>
+    <p>Dört yön çizdim. Hepsini telefon ana ekranındaki boyutta da gösteriyorum, çünkü bir logo asıl orada sınanır: 60 piksellik bir karede, başka uygulamaların arasında.</p>
+    <div class="grid">
+      <div class="card pick">
+        <div class="logo-stage">
+          <svg width="110" height="110" role="img" aria-label="Petek Ev logosu: ev biçiminde altıgen içinde onay işareti"><use href="#logo-a"/></svg>
+        </div>
+        <h3>A · Petek Ev <span class="tag">ÖNERİM</span></h3>
+        <p class="muted">Ucu yukarı bakan altıgen aynı anda hem bal peteği hem çatılı bir ev. İçindeki tik "iş bitti" demek. Ev + aile + görev, tek şekilde.</p>
+      </div>
+      <div class="card">
+        <div class="logo-stage">
+          <svg width="110" height="110" viewBox="0 0 120 120" role="img" aria-label="Vız yüzü logosu">
+            <rect x="12" y="20" width="96" height="90" rx="34" fill="#FFC531"/>
+            <path d="M44 24 36 8M76 24l8-16" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="36" cy="8" r="5" fill="currentColor"/><circle cx="84" cy="8" r="5" fill="currentColor"/>
+            <circle cx="45" cy="62" r="8" fill="#2A2430"/><circle cx="75" cy="62" r="8" fill="#2A2430"/>
+            <path d="M47 82c8 7 18 7 26 0" fill="none" stroke="#2A2430" stroke-width="6" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3>B · Vız yüzü</h3>
+        <p class="muted">Maskotun kendisi logo olur. Çok sevimli ve çocuklar bayılır, ama ebeveyne "çocuk oyunu" gibi görünme riski var.</p>
+      </div>
+      <div class="card">
+        <div class="logo-stage">
+          <svg width="110" height="110" viewBox="0 0 120 120" role="img" aria-label="Bal damlası logosu">
+            <path d="M60 10C60 10 24 52 24 76a36 36 0 0 0 72 0C96 52 60 10 60 10Z" fill="#FFC531"/>
+            <path d="m43 76 11 11 23-24" fill="none" stroke="#2A2430" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3>C · Bal damlası</h3>
+        <p class="muted">Bal = puan fikrini anlatır. Sade ama "ev" ve "aile" kısmı kayboluyor; başka bir uygulamayla karışabilir.</p>
+      </div>
+      <div class="card">
+        <div class="logo-stage">
+          <svg width="110" height="110" viewBox="0 0 120 120" role="img" aria-label="Üç petek logosu">
+            <g stroke-linejoin="round" stroke-width="5">
+              <path d="M40 22 58 32v21L40 63 22 53V32Z" fill="#FFC531" stroke="#FFC531"/>
+              <path d="M80 22 98 32v21L80 63 62 53V32Z" fill="#FFDB7A" stroke="#FFDB7A"/>
+              <path d="M60 57 78 67v21L60 98 42 88V67Z" fill="#E0A200" stroke="#E0A200"/>
+            </g>
+            <path d="m51 77 7 7 12-13" fill="none" stroke="#2A2430" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3>D · Üç petek</h3>
+        <p class="muted">Her petek bir aile üyesi, biri tamamlandı. Anlamlı ama küçük boyutta detaylar eriyor.</p>
+      </div>
+    </div>
+
+    <div class="lockup" role="img" aria-label="Petek Ev logosu ve yazı birlikte, farklı boyutlarda uygulama ikonları">
+      <svg width="64" height="64" aria-hidden="true"><use href="#logo-a"/></svg>
+      <div class="wordmark">her yer<br><span>her yerde</span></div>
+      <div class="sizes">
+        <figure><div class="app-icon bal"><svg width="46" height="46" aria-hidden="true"><use href="#logo-a-ink"/></svg></div>App Store</figure>
+        <figure><div class="app-icon krem"><svg width="46" height="46" aria-hidden="true"><use href="#logo-a"/></svg></div>Açık</figure>
+        <figure><div class="app-icon ink"><svg width="46" height="46" aria-hidden="true"><use href="#logo-a"/></svg></div>Koyu</figure>
+        <figure><svg width="20" height="20" aria-hidden="true"><use href="#logo-a"/></svg><br>16 px</figure>
+      </div>
+    </div>
+    <div class="note"><p>A'yı seçersen bir sonraki adımda ikonun tüm mağaza boyutlarını (1024 px App Store, Android adaptif ikon, favicon, açılış ekranı) bu çizimden üreteceğim. Logo vektör olduğu için hiçbir boyutta bozulmaz. Marka tescili öncesi TÜRKPATENT'te benzer logo araması yapılmalı.</p></div>
+  </section>
+
+  <!-- ============================================ İKONLAR -->
+  <section id="ikonlar">
+    <h2>İkon dili</h2>
+    <p>Haklısın, şu anki ikonlar hazır bir kütüphanenin ince çizgileri ve her uygulamada görülen türden. Önerim: kalın, yuvarlak uçlu çizgi + bal sarısı ikinci ton ("duotone"). Her ikon aynı ızgarada, aynı kalınlıkta çizildi; bu yüzden yan yana durunca bir aile gibi görünüyorlar.</p>
+    <div class="card">
+      <div class="icons">
+        <div class="ico"><div class="tile"><svg aria-hidden="true"><use href="#i-camasir"/></svg></div>Çamaşır</div>
+        <div class="ico"><div class="tile"><svg aria-hidden="true"><use href="#i-supurge"/></svg></div>Süpürme</div>
+        <div class="ico"><div class="tile"><svg aria-hidden="true"><use href="#i-yatak"/></svg></div>Oda / yatak</div>
+        <div class="ico"><div class="tile"><svg aria-hidden="true"><use href="#i-cop"/></svg></div>Çöp</div>
+        <div class="ico"><div class="tile"><svg aria-hidden="true"><use href="#i-oyuncak"/></svg></div>Oyuncak</div>
+        <div class="ico"><div class="tile"><svg aria-hidden="true"><use href="#i-bitki"/></svg></div>Çiçek sulama</div>
+        <div class="ico"><div class="tile"><svg aria-hidden="true"><use href="#i-sofra"/></svg></div>Sofra</div>
+        <div class="ico"><div class="tile"><svg aria-hidden="true"><use href="#i-bulasik"/></svg></div>Bulaşık</div>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:10px">Uygulamada bu set 40 kadar ev işi ikonuna tamamlanacak. Hazır bir kütüphanede olmayan "çamaşır makinesi", "bulaşık makinesi" gibi ev işlerine özel ikonlar bizim olacak.</p>
+  </section>
+
+  <!-- ============================================ MENÜ -->
+  <section id="menu">
+    <h2>Alt menü</h2>
+    <p>Düz, ekrana yapışık menü yerine ekranın üstünde yüzen, yuvarlak köşeli bir kapsül. Ortada Vız oturuyor: asistan ayrı bir buton olarak köşede durmak yerine uygulamanın kalbine yerleşiyor. Profil, Bugün ekranının sağ üstündeki fotoğrafa taşınıyor.</p>
+    <div class="phones">
+      <div class="phone" role="img" aria-label="Açık tema telefon görünümü">
+        <div class="screen light">
+          <div class="scr-body">
+            <div style="font-size:.72rem;font-weight:800;opacity:.6">YILMAZ KOVANI</div>
+            <div class="hi">İyi akşamlar, Ayşe</div>
+            <div class="mini"><div class="t"><svg aria-hidden="true"><use href="#i-yatak"/></svg></div>Odanı topla<span class="balchip">+15 bal</span></div>
+            <div class="mini"><div class="t"><svg aria-hidden="true"><use href="#i-camasir"/></svg></div>Çamaşırları başlat<span class="balchip">+10 bal</span></div>
+            <div class="mini"><div class="t"><svg aria-hidden="true"><use href="#i-supurge"/></svg></div>Salonu süpür<span class="balchip">+15 bal</span></div>
+          </div>
+          <div class="tabbar">
+            <div class="tab on"><svg aria-hidden="true"><use href="#t-bugun"/></svg>Bugün</div>
+            <div class="tab"><svg aria-hidden="true"><use href="#t-gorev"/></svg>Görevler</div>
+            <div class="viz-tab"><svg width="40" height="40" aria-hidden="true"><use href="#viz-mini"/></svg></div>
+            <div class="tab"><svg aria-hidden="true"><use href="#t-kavanoz"/></svg>Kavanoz</div>
+            <div class="tab"><svg aria-hidden="true"><use href="#t-kovan"/></svg>Kovan</div>
+          </div>
+        </div>
+      </div>
+      <div class="phone" role="img" aria-label="Koyu tema telefon görünümü">
+        <div class="screen dark">
+          <div class="scr-body">
+            <div style="font-size:.72rem;font-weight:800;opacity:.6">YILMAZ KOVANI</div>
+            <div class="hi">İyi akşamlar, Ayşe</div>
+            <div class="mini"><div class="t" style="color:#F4EEE3"><svg aria-hidden="true"><use href="#i-yatak"/></svg></div>Odanı topla<span class="balchip">+15 bal</span></div>
+            <div class="mini"><div class="t" style="color:#F4EEE3"><svg aria-hidden="true"><use href="#i-camasir"/></svg></div>Çamaşırları başlat<span class="balchip">+10 bal</span></div>
+            <div class="mini"><div class="t" style="color:#F4EEE3"><svg aria-hidden="true"><use href="#i-supurge"/></svg></div>Salonu süpür<span class="balchip">+15 bal</span></div>
+          </div>
+          <div class="tabbar">
+            <div class="tab"><svg aria-hidden="true"><use href="#t-bugun"/></svg>Bugün</div>
+            <div class="tab on"><svg aria-hidden="true"><use href="#t-gorev"/></svg>Görevler</div>
+            <div class="viz-tab"><svg width="40" height="40" aria-hidden="true"><use href="#viz-mini"/></svg></div>
+            <div class="tab"><svg aria-hidden="true"><use href="#t-kavanoz"/></svg>Kavanoz</div>
+            <div class="tab"><svg aria-hidden="true"><use href="#t-kovan"/></svg>Kovan</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="note"><p><strong>Açık / koyu tema:</strong> Uygulama ikisini de destekliyor. Ekran görüntüsünde koyu görünmesinin sebebi bilgisayarının koyu modda olması; uygulama telefonun ayarını izliyor. Profil ayarlarına "Açık / Koyu / Telefona göre" seçimi ekleyeceğim, varsayılan açık olacak.</p></div>
+  </section>
+
+  <!-- ============================================ VIZ -->
+  <section id="viz">
+    <h2>Vız: yaşayan bir karakter</h2>
+    <p>Asistanın bir yüzü olsun istedin: gözleri hareket etsin, konuşurken ağzı oynasın, duygusu olsun. Aşağıdaki Vız gerçekten canlı: göz kırpıyor, etrafa bakıyor, kanat çırpıyor. Düğmelerle ruh hallerini değiştirebilirsin.</p>
+    <div class="viz-wrap">
+      <div class="viz-stage">
+        <div class="bubble" id="vizBubble">Merhaba! Ben Vız.</div>
+        <svg class="viz" id="vizSvg" data-state="idle" viewBox="0 0 200 200" role="img" aria-label="Vız, bal arısı karakteri">
+          <g class="conf-g">
+            <path class="conf" style="--dx:-70px;--dy:-60px" d="M100 100l6 3.5v7L100 114l-6-3.5v-7Z" fill="#FFC531"/>
+            <path class="conf" style="--dx:70px;--dy:-70px" d="M100 100l6 3.5v7L100 114l-6-3.5v-7Z" fill="#1F9E73"/>
+            <path class="conf" style="--dx:-80px;--dy:10px" d="M100 100l6 3.5v7L100 114l-6-3.5v-7Z" fill="#E8603F"/>
+            <path class="conf" style="--dx:80px;--dy:5px" d="M100 100l6 3.5v7L100 114l-6-3.5v-7Z" fill="#FFC531"/>
+            <path class="conf" style="--dx:-30px;--dy:-90px" d="M100 100l6 3.5v7L100 114l-6-3.5v-7Z" fill="#7FB7E8"/>
+            <path class="conf" style="--dx:35px;--dy:-95px" d="M100 100l6 3.5v7L100 114l-6-3.5v-7Z" fill="#E8603F"/>
+          </g>
+          <g class="body-g">
+            <g transform="rotate(-25 52 78)"><ellipse class="wing l" cx="52" cy="78" rx="28" ry="20" fill="var(--kanat)" stroke="#9CC6DE" stroke-width="2"/></g>
+            <g transform="rotate(25 148 78)"><ellipse class="wing r" cx="148" cy="78" rx="28" ry="20" fill="var(--kanat)" stroke="#9CC6DE" stroke-width="2"/></g>
+            <g class="ant l"><path d="M84 56C80 40 72 32 64 28" fill="none" stroke="#2A2430" stroke-width="5" stroke-linecap="round"/><circle cx="63" cy="27" r="6" fill="#2A2430"/></g>
+            <g class="ant r"><path d="M116 56c4-16 12-24 20-28" fill="none" stroke="#2A2430" stroke-width="5" stroke-linecap="round"/><circle cx="137" cy="27" r="6" fill="#2A2430"/></g>
+            <clipPath id="vizBody"><circle cx="100" cy="112" r="62"/></clipPath>
+            <circle cx="100" cy="112" r="62" fill="#FFC531"/>
+            <g clip-path="url(#vizBody)" fill="#2A2430" opacity=".92">
+              <path d="M30 150c40 14 100 14 140 0v14c-40 14-100 14-140 0Z"/>
+              <path d="M30 172c40 14 100 14 140 0v30H30Z"/>
+            </g>
+            <ellipse cx="74" cy="122" rx="9" ry="5.5" fill="#FF9A7E" opacity=".75"/>
+            <ellipse cx="126" cy="122" rx="9" ry="5.5" fill="#FF9A7E" opacity=".75"/>
+            <g class="eye"><ellipse cx="80" cy="102" rx="13" ry="15" fill="#fff"/></g>
+            <g class="eye"><ellipse cx="120" cy="102" rx="13" ry="15" fill="#fff"/></g>
+            <g class="pupils">
+              <circle cx="81" cy="104" r="7.5" fill="#2A2430"/><circle cx="121" cy="104" r="7.5" fill="#2A2430"/>
+              <circle cx="83.5" cy="101" r="2.4" fill="#fff"/><circle cx="123.5" cy="101" r="2.4" fill="#fff"/>
+            </g>
+            <g class="happy-eyes" fill="none" stroke="#2A2430" stroke-width="5" stroke-linecap="round">
+              <path d="M70 104q10-12 20 0"/><path d="M110 104q10-12 20 0"/>
+            </g>
+            <g class="brow" stroke="#2A2430" stroke-width="4.5" stroke-linecap="round">
+              <path d="M70 84l18 5"/><path d="M130 84l-18 5"/>
+            </g>
+            <path class="m m-smile" d="M88 130q12 11 24 0" fill="none" stroke="#2A2430" stroke-width="5" stroke-linecap="round"/>
+            <ellipse class="m m-talk" cx="100" cy="133" rx="9" ry="8" fill="#2A2430"/>
+            <g class="m m-happy"><path d="M84 127q16 22 32 0Z" fill="#2A2430" stroke="#2A2430" stroke-width="4" stroke-linejoin="round"/><path d="M93 136q7 5 14 0" fill="#FF7A7A"/></g>
+            <path class="m m-worry" d="M89 137q11-8 22 0" fill="none" stroke="#2A2430" stroke-width="5" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <div class="states" role="group" aria-label="Vız'in ruh hali">
+          <button class="btn" data-s="idle" aria-pressed="true">Bekliyor</button>
+          <button class="btn" data-s="listen" aria-pressed="false">Dinliyor</button>
+          <button class="btn" data-s="talk" aria-pressed="false">Konuşuyor</button>
+          <button class="btn" data-s="happy" aria-pressed="false">Mutlu</button>
+          <button class="btn" data-s="worry" aria-pressed="false">Endişeli</button>
+          <button class="btn" data-s="party" aria-pressed="false">Kutlama</button>
+        </div>
+        <h3>Uygulamada ne zaman ne yapar</h3>
+        <ul>
+          <li><strong>Bekliyor:</strong> Ana sayfada ve menünün ortasında, göz kırparak durur.</li>
+          <li><strong>Dinliyor:</strong> Sen yazarken ya da konuşurken başını yana eğer.</li>
+          <li><strong>Konuşuyor:</strong> Cevap ekrana akarken ağzı yazıyla eş zamanlı oynar.</li>
+          <li><strong>Mutlu:</strong> Görev onaylandığında, bal kazanıldığında.</li>
+          <li><strong>Endişeli:</strong> Süre azalınca, görev reddedilince. Kızmaz, cesaretlendirir.</li>
+          <li><strong>Kutlama:</strong> Seri tamamlanınca, hedef kavanozu dolunca, petekler saçar.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note">
+      <p><strong>İnsan mı, arı mı?</strong> Önerim Vız'i tutmak. Bir insan karakteri her yaş, kültür ve aileye aynı sıcaklıkta oturmaz; ayrıca "insana çok benzeyen ama tam olmayan" yüzler rahatsız edici görünebilir. İfadeli bir maskot ise hem çocuğa hem ebeveyne sevimli gelir ve markanın kendisi olur. İstersen ileride Vız'e kostümler ekleriz (aşçı Vız, doktor Vız), bunlar da tek seferlik satın alma olur.</p>
+      <p><strong>Nasıl yapılacak:</strong> Uygulamada Vız, Rive ile çizilip canlandırılacak. Rive tek bir küçük dosyada karakteri ve ruh hallerini tutar; uygulama "şimdi mutlu ol" dediğinde karakter yumuşakça geçiş yapar. Duolingo'nun karakterleri de bu yöntemle çalışıyor. Rive'ın uygulama içindeki oynatıcısı açık kaynak ve ücretsiz. İlk sürümde bu sayfadaki SVG Vız'i doğrudan uygulamaya taşıyabilirim; Rive sonraki adımda gelir.</p>
+    </div>
+  </section>
+
+  <!-- ============================================ KAYDIRMA -->
+  <section id="kaydir">
+    <h2>Kaydırarak karar</h2>
+    <p>Fikrin çok iyi, sadece yeri önemli. Ödül mağazasında her ödülü tek tek kaydırmak yorucu olur. Ama ebeveynin <strong>onay kuyruğu</strong> bunun için birebir: akşam eve gelen anne, gün içinde gelen beş kanıt fotoğrafını kart kart geçer. Sağa kaydır onayla, sola kaydır "tekrar denesin". Aşağıda deneyebilirsin; fareyle sürükle ya da düğmeleri kullan.</p>
+    <div class="swipe-area" id="swipeArea" aria-live="polite"></div>
+    <div class="log" id="swipeLog"></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Nerede</th><th>Sağa</th><th>Sola</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Ebeveyn onay kuyruğu</strong></td><td>Onayla, bal ver</td><td>Tekrar denesin</td></tr>
+        <tr><td><strong>Vız'in haftalık planı</strong>: Vız 10 görev önerir, ebeveyn kart kart seçer</td><td>Plana ekle</td><td>İstemiyorum</td></tr>
+        <tr><td><strong>Çocuğun dilek listesi</strong>: çocuk örnek ödülleri kaydırır, beğendikleri ebeveyne öneri olarak gider</td><td>Bunu istiyorum</td><td>Geç</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted" style="margin-top:10px">Not: Tinder'da sağa kaydırmak "evet" demek; insanlar buna alışkın olduğu için biz de sağ = evet kullanıyoruz. Kaydıramayan kullanıcılar için her kartın altında aynı işi yapan düğmeler de var (App Store erişilebilirlik incelemesi bunu ister).</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  // ---- Vız ruh halleri
+  var svg=document.getElementById('vizSvg'), bubble=document.getElementById('vizBubble');
+  var lines={idle:'Merhaba! Ben Vız.',listen:'Seni dinliyorum…',talk:'Bu hafta Ali 4, Ece 3 görev yaptı.',happy:'Harika iş! +15 bal',worry:'Çöpe 1 saat kaldı…',party:'7 günlük seri!'};
+  var talkTimer=null;
+  document.querySelectorAll('[data-s]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var s=b.getAttribute('data-s');
+      svg.setAttribute('data-state',s);
+      document.querySelectorAll('[data-s]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
+      clearInterval(talkTimer);
+      if(s==='talk'){
+        var full=lines.talk,i=0;bubble.textContent='';
+        talkTimer=setInterval(function(){i++;bubble.textContent=full.slice(0,i);if(i>=full.length){clearInterval(talkTimer);setTimeout(function(){if(svg.getAttribute('data-state')==='talk'){svg.setAttribute('data-state','idle');document.querySelector('[data-s="idle"]').setAttribute('aria-pressed','true');b.setAttribute('aria-pressed','false')}},500)}},45);
+      } else bubble.textContent=lines[s];
+    });
+  });
+
+  // ---- Kaydırarak onay
+  var cards=[
+    {who:'Ali',task:'Odanı topla',icon:'i-yatak',bal:15,vz:'Kısmen yapılmış · sandalyede kıyafet kalmış · %72'},
+    {who:'Ece',task:'Salonu süpür',icon:'i-supurge',bal:15,vz:'Yapılmış görünüyor · %91'},
+    {who:'Ali',task:'Çamaşırları başlat',icon:'i-camasir',bal:10,vz:'Makine çalışıyor görünüyor · %88'},
+    {who:'Ece',task:'Oyuncaklarını topla',icon:'i-oyuncak',bal:5,vz:'Yapılmış görünüyor · %95'}
+  ];
+  var area=document.getElementById('swipeArea'), log=document.getElementById('swipeLog'), total=0;
+  function render(){
+    area.innerHTML='';
+    if(!cards.length){area.innerHTML='<div class="done-msg">Onay kuyruğu boş. Bugün dağıtılan: '+total+' bal</div>';return}
+    var c=cards[0];
+    var el=document.createElement('div');el.className='scard';el.tabIndex=0;
+    el.setAttribute('aria-label',c.who+': '+c.task+'. Sağ ok onayla, sol ok tekrar denesin.');
+    el.innerHTML='<div class="ph" style="background:linear-gradient(135deg,var(--bal-zemin),var(--yuzey2))"><svg aria-hidden="true"><use href="#'+c.icon+'"/></svg><div class="stamp ok">ONAY</div><div class="stamp no">TEKRAR</div></div>'+
+      '<div class="info"><strong>'+c.task+'</strong><span class="muted">'+c.who+' · +'+c.bal+' bal</span><span class="vz">Vız: '+c.vz+'</span></div>';
+    area.appendChild(el);
+    var actions=document.createElement('div');actions.className='swipe-actions';
+    actions.innerHTML='<button class="round no" aria-label="Tekrar denesin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button class="round ok" aria-label="Onayla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>';
+    area.appendChild(actions);
+    actions.querySelector('.no').onclick=function(){decide(el,-1)};
+    actions.querySelector('.ok').onclick=function(){decide(el,1)};
+    el.addEventListener('keydown',function(e){if(e.key==='ArrowRight')decide(el,1);if(e.key==='ArrowLeft')decide(el,-1)});
+    var sx=null,dx=0,okS=el.querySelector('.stamp.ok'),noS=el.querySelector('.stamp.no');
+    el.addEventListener('pointerdown',function(e){sx=e.clientX;el.setPointerCapture(e.pointerId);el.style.transition='none'});
+    el.addEventListener('pointermove',function(e){if(sx===null)return;dx=e.clientX-sx;el.style.transform='translateX('+dx+'px) rotate('+dx/18+'deg)';okS.style.opacity=Math.max(0,dx/90);noS.style.opacity=Math.max(0,-dx/90)});
+    function end(){if(sx===null)return;sx=null;if(Math.abs(dx)>90)decide(el,dx>0?1:-1);else{el.style.transition='transform .25s';el.style.transform='';okS.style.opacity=0;noS.style.opacity=0}dx=0}
+    el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  }
+  function decide(el,dir){
+    var c=cards.shift();
+    el.style.transition='transform .3s ease-in, opacity .3s';
+    el.style.transform='translateX('+(dir*420)+'px) rotate('+(dir*24)+'deg)';el.style.opacity='0';
+    if(dir>0){total+=c.bal;log.textContent=c.who+' '+c.bal+' bal kazandı.'}else{log.textContent=c.who+'’e "tekrar dene" notu gitti.'}
+    setTimeout(render,280);
+  }
+  render();
+})();
+</script>

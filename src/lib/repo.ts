@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import type { Lang } from '@/i18n/strings';
+import { translate } from '@/providers/prefs';
+
 import { demoAssignments, demoFamily, demoLedger, demoMembers, demoRewards } from './demo-data';
 import { PROOF_BUCKET, supabase } from './supabase';
 import type {
@@ -22,14 +25,20 @@ export interface Repo {
   getAssignment(id: string): Promise<Assignment | null>;
   createTask(familyId: string, input: NewTaskInput, createdById: string): Promise<string>;
   startAssignment(id: string): Promise<void>;
-  submitProof(assignment: Assignment, localUri: string | null, note?: string): Promise<void>;
+  submitProof(assignment: Assignment, localUri: string | null, note: string | undefined, lang: Lang): Promise<void>;
   decide(id: string, approve: boolean, note?: string): Promise<void>;
   forgive(id: string): Promise<void>;
+  /** Ortadaki görevi bir üyeye verir. Başkası daha önce aldıysa E_ALREADY_CLAIMED hatası. */
+  claim(id: string, memberId: string): Promise<void>;
+  /** Üye bu görevi "geç" dedi; kaydırma destesinde bir daha gösterilmez. */
+  pass(id: string, memberId: string): Promise<void>;
+  listPasses(familyId: string, memberId: string): Promise<string[]>;
+  setPenalties(familyId: string, enabled: boolean): Promise<void>;
   balances(familyId: string): Promise<Record<string, number>>;
   listLedger(familyId: string): Promise<LedgerEntry[]>;
   listRewards(familyId: string): Promise<Reward[]>;
   createInvite(familyId: string): Promise<string>;
-  askViz(familyId: string, messages: ChatMessage[]): Promise<string>;
+  askViz(familyId: string, messages: ChatMessage[], lang: Lang): Promise<string>;
 }
 
 // ---------- Değişiklik yayını: bir şey yazılınca açık ekranlar yenilenir ----------
@@ -70,6 +79,7 @@ const demo = {
   members: [...demoMembers],
   assignments: [...demoAssignments],
   ledger: [...demoLedger],
+  passes: new Set<string>(), // `${assignmentId}:${memberId}`
 };
 
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
@@ -99,7 +109,7 @@ const demoRepo: Repo = {
       balValue: input.balValue,
       penaltyValue: input.penaltyValue,
       proofRequired: input.proofRequired,
-      status: 'assigned',
+      status: input.assigneeId ? 'assigned' : 'open',
       parentNote: null,
       photoUrl: null,
       ai: null,
@@ -110,22 +120,32 @@ const demoRepo: Repo = {
   async startAssignment(id) {
     patch(id, { status: 'in_progress' });
   },
-  async submitProof(assignment, localUri) {
+  async submitProof(assignment, localUri, _note, lang) {
     patch(assignment.id, { status: 'submitted', photoUrl: localUri, parentNote: null });
     if (localUri) {
       await wait(1200); // Vız'in fotoğrafa bakma süresini taklit eder
-      patch(assignment.id, {
-        ai: {
-          verdict: 'done',
-          confidence: 88,
-          explanation: 'Demo modu: gerçek kontrol için Supabase ve ai-gateway bağlanmalı. Fotoğraf görevle uyumlu görünüyor.',
-        },
-      });
+      patch(assignment.id, { ai: { verdict: 'done', confidence: 88, explanation: translate(lang, 'vizDemoPhoto') } });
     }
+  },
+  async claim(id, memberId) {
+    const a = demo.assignments.find((x) => x.id === id);
+    if (!a || a.status !== 'open') throw new Error('E_ALREADY_CLAIMED');
+    patch(id, { assigneeId: memberId, status: 'assigned' });
+  },
+  async pass(id, memberId) {
+    demo.passes.add(`${id}:${memberId}`);
+    notifyChange();
+  },
+  async listPasses(_familyId, memberId) {
+    return [...demo.passes].filter((p) => p.endsWith(`:${memberId}`)).map((p) => p.split(':')[0]);
+  },
+  async setPenalties(_familyId, enabled) {
+    demoFamily.penaltiesEnabled = enabled;
+    notifyChange();
   },
   async decide(id, approve, note) {
     const a = demo.assignments.find((x) => x.id === id);
-    if (!a) return;
+    if (!a || !a.assigneeId) return;
     if (approve) {
       demo.ledger.unshift({ id: `l${Date.now()}`, memberId: a.assigneeId, kind: 'task_reward', balDelta: a.balValue, note: a.title, createdAt: new Date().toISOString() });
       patch(id, { status: 'approved', parentNote: note ?? null });
@@ -150,13 +170,9 @@ const demoRepo: Repo = {
   async createInvite() {
     return 'BAL-4821';
   },
-  async askViz(_familyId, messages) {
+  async askViz(_familyId, _messages, lang) {
     await wait(700);
-    const last = messages[messages.length - 1]?.content ?? '';
-    return (
-      `Demo modundayım, bu yüzden gerçek bir model çağırmıyorum. "${last.slice(0, 60)}" dediğini anladım. ` +
-      'Supabase bağlandığında görevleri senin yerine oluşturabilir, yaşa göre adil dağıtabilir ve haftalık özet yazabilirim.'
-    );
+    return translate(lang, 'vizDemoReply');
   },
 };
 
@@ -170,7 +186,7 @@ type AssignmentRow = {
   id: string;
   task_id: string;
   family_id: string;
-  assignee_id: string;
+  assignee_id: string | null;
   due_at: string;
   status: Assignment['status'];
   parent_note: string | null;
@@ -207,7 +223,7 @@ function mapAssignment(r: AssignmentRow, photoUrl: string | null = null): Assign
     familyId: r.family_id,
     title: r.tasks?.title ?? 'Görev',
     description: r.tasks?.description ?? null,
-    icon: r.tasks?.icon ?? 'checkbox-outline',
+    icon: r.tasks?.icon ?? 'task',
     assigneeId: r.assignee_id,
     createdById: r.tasks?.created_by ?? null,
     dueAt: r.due_at,
@@ -280,7 +296,7 @@ function makeSupabaseRepo(): Repo {
       must(await db.rpc('start_assignment', { p_assignment_id: id }));
       notifyChange();
     },
-    async submitProof(assignment, localUri, note) {
+    async submitProof(assignment, localUri, note, lang) {
       let path: string | null = null;
       if (localUri) {
         path = `${assignment.familyId}/${assignment.id}/${Date.now()}.jpg`;
@@ -294,7 +310,7 @@ function makeSupabaseRepo(): Repo {
       notifyChange();
       if (path) {
         // Vız ön kontrolü: hata olsa bile görev ebeveyn onayına düşmüş olur.
-        await db.functions.invoke('ai-gateway', { body: { kind: 'photo_check', submission_id: submissionId } });
+        await db.functions.invoke('ai-gateway', { body: { kind: 'photo_check', submission_id: submissionId, lang } });
         notifyChange();
       }
     },
@@ -304,6 +320,22 @@ function makeSupabaseRepo(): Repo {
     },
     async forgive(id) {
       must(await db.rpc('forgive_assignment', { p_assignment_id: id }));
+      notifyChange();
+    },
+    async claim(id, memberId) {
+      must(await db.rpc('claim_assignment', { p_assignment_id: id, p_member_id: memberId }));
+      notifyChange();
+    },
+    async pass(id, memberId) {
+      must(await db.rpc('pass_assignment', { p_assignment_id: id, p_member_id: memberId }));
+      notifyChange();
+    },
+    async listPasses(familyId, memberId) {
+      const rows = must(await db.from('task_passes').select('assignment_id').eq('family_id', familyId).eq('member_id', memberId));
+      return (rows as { assignment_id: string }[]).map((r) => r.assignment_id);
+    },
+    async setPenalties(familyId, enabled) {
+      must(await db.from('families').update({ penalties_enabled: enabled }).eq('id', familyId).select('id'));
       notifyChange();
     },
     async balances(familyId) {
@@ -332,9 +364,13 @@ function makeSupabaseRepo(): Repo {
     async createInvite(familyId) {
       return must(await db.rpc('create_invite', { p_family_id: familyId, p_role: 'parent' })) as string;
     },
-    async askViz(familyId, messages) {
-      const res = await db.functions.invoke('ai-gateway', { body: { kind: 'chat', family_id: familyId, messages } });
-      if (res.error) throw new Error(res.error.message);
+    async askViz(familyId, messages, lang) {
+      const res = await db.functions.invoke('ai-gateway', { body: { kind: 'chat', family_id: familyId, messages, lang } });
+      if (res.error) {
+        // Sunucu E_AI_QUOTA / E_AI_BUSY gibi kodlar döner; ekran bunları çevirir.
+        const body = await (res.error as { context?: Response }).context?.json?.().catch(() => null);
+        throw new Error(body?.code ?? res.error.message);
+      }
       return (res.data as { reply: string }).reply;
     },
   };

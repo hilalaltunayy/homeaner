@@ -8,12 +8,12 @@
     "scheme": "heryerheryerde",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.heryerheryerde.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFC531",
+        "backgroundColor": "#FFF4DC",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -30,9 +30,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFC531",
+          "backgroundColor": "#FFF4DC",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 180,
+          "dark": {
+            "backgroundColor": "#1B171F",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       [
@@ -41,7 +45,8 @@
           "cameraPermission": "Görev kanıtı fotoğrafı çekmek için kameraya erişim gerekiyor.",
           "photosPermission": "Görev kanıtı olarak fotoğraf seçmek için galeriye erişim gerekiyor."
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,

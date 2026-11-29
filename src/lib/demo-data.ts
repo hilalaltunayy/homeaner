@@ -1,3 +1,6 @@
+import type { ChoreIconName } from '@/components/icons';
+import type { StringKey } from '@/i18n/strings';
+
 import type { Assignment, Family, LedgerEntry, Member, Reward } from './types';
 
 /** Supabase bağlı değilken uygulamayı gezmek için örnek kovan. */
@@ -14,7 +17,7 @@ export const demoFamily: Family = {
   name: 'Yılmaz Kovanı',
   balRate: 1,
   currency: 'TRY',
-  penaltiesEnabled: false,
+  penaltiesEnabled: true,
 };
 
 export const demoMembers: Member[] = [
@@ -27,50 +30,74 @@ export const demoMembers: Member[] = [
 const base = { familyId: demoFamily.id, description: null, parentNote: null, photoUrl: null, ai: null, penaltyValue: 0 };
 
 export const demoAssignments: Assignment[] = [
-  { ...base, id: 'a1', taskId: 't1', title: 'Çamaşırları makineye at ve başlat', icon: 'shirt-outline', assigneeId: 'm-ali', createdById: 'm-ayse', dueAt: at(0, 18), balValue: 10, proofRequired: true, status: 'assigned' },
-  { ...base, id: 'a2', taskId: 't2', title: 'Salonu süpür', icon: 'sparkles-outline', assigneeId: 'm-ece', createdById: 'm-ayse', dueAt: at(0, 19), balValue: 15, proofRequired: true, status: 'in_progress' },
+  { ...base, id: 'a1', taskId: 't1', title: 'Çamaşırları makineye at ve başlat', icon: 'laundry', assigneeId: 'm-ali', createdById: 'm-ayse', dueAt: at(0, 21), balValue: 10, penaltyValue: 5, proofRequired: true, status: 'assigned' },
+  { ...base, id: 'a2', taskId: 't2', title: 'Salonu süpür', icon: 'sweep', assigneeId: 'm-ece', createdById: 'm-ayse', dueAt: at(0, 21, 30), balValue: 15, penaltyValue: 7, proofRequired: true, status: 'in_progress' },
   {
     ...base,
     id: 'a3',
     taskId: 't3',
     title: 'Odanı topla',
-    icon: 'bed-outline',
+    icon: 'bed',
     assigneeId: 'm-ali',
     createdById: 'm-ayse',
-    dueAt: at(0, 20),
+    dueAt: at(0, 22),
     balValue: 15,
     proofRequired: true,
     status: 'submitted',
-    ai: {
-      verdict: 'partial',
-      confidence: 72,
-      explanation: 'Zemin toplanmış ve yatak düzeltilmiş görünüyor. Sandalyenin üzerinde hâlâ kıyafetler var.',
-    },
+    ai: { verdict: 'partial', confidence: 72, explanation: 'Zemin toplanmış ve yatak düzeltilmiş görünüyor. Sandalyenin üzerinde hâlâ kıyafetler var.' },
   },
-  { ...base, id: 'a4', taskId: 't4', title: 'Oyuncaklarını kutuya topla', icon: 'cube-outline', assigneeId: 'm-ece', createdById: 'm-mehmet', dueAt: at(-1, 19), balValue: 5, proofRequired: false, status: 'approved' },
-  { ...base, id: 'a5', taskId: 't5', title: 'Bulaşık makinesini boşalt', icon: 'restaurant-outline', assigneeId: 'm-mehmet', createdById: 'm-ayse', dueAt: at(1, 9), balValue: 10, proofRequired: false, status: 'assigned' },
+  {
+    ...base,
+    id: 'a6',
+    taskId: 't6',
+    title: 'Oyuncaklarını kutuya topla',
+    icon: 'toys',
+    assigneeId: 'm-ece',
+    createdById: 'm-mehmet',
+    dueAt: at(0, 20),
+    balValue: 5,
+    proofRequired: true,
+    status: 'submitted',
+    ai: { verdict: 'done', confidence: 94, explanation: 'Oyuncaklar kutuda, halı boş görünüyor.' },
+  },
+  { ...base, id: 'a4', taskId: 't4', title: 'Çiçekleri sula', icon: 'plant', assigneeId: 'm-ece', createdById: 'm-mehmet', dueAt: at(-1, 19), balValue: 5, proofRequired: false, status: 'approved' },
+  // Ortaya atılan görevler: kim isterse üstlenir
+  { ...base, id: 'p1', taskId: 'tp1', title: 'Bulaşık makinesini boşalt', icon: 'dishwasher', assigneeId: null, createdById: 'm-ayse', dueAt: at(0, 22), balValue: 10, proofRequired: false, status: 'open' },
+  { ...base, id: 'p2', taskId: 'tp2', title: 'Çöpü çıkar', icon: 'trash', assigneeId: null, createdById: 'm-ayse', dueAt: at(0, 22), balValue: 5, proofRequired: false, status: 'open' },
+  { ...base, id: 'p3', taskId: 'tp3', title: 'Sofrayı kur', icon: 'table', assigneeId: null, createdById: 'm-ayse', dueAt: at(0, 21), balValue: 5, proofRequired: true, status: 'open' },
+  { ...base, id: 'p4', taskId: 'tp4', title: 'Kediyi besle', icon: 'petfood', assigneeId: null, createdById: 'm-mehmet', dueAt: at(0, 23), balValue: 5, proofRequired: false, status: 'open' },
+  { ...base, id: 'p5', taskId: 'tp5', title: 'Çamaşırları katla', icon: 'fold', assigneeId: null, createdById: 'm-ayse', dueAt: at(1, 18), balValue: 10, proofRequired: true, status: 'open' },
 ];
 
 export const demoLedger: LedgerEntry[] = [
   { id: 'l1', memberId: 'm-ali', kind: 'task_reward', balDelta: 40, note: 'Geçen haftanın görevleri', createdAt: at(-6, 20) },
   { id: 'l2', memberId: 'm-ece', kind: 'task_reward', balDelta: 25, note: 'Geçen haftanın görevleri', createdAt: at(-6, 20) },
-  { id: 'l3', memberId: 'm-ece', kind: 'task_reward', balDelta: 5, note: 'Oyuncaklarını kutuya topla', createdAt: at(-1, 19, 30) },
+  { id: 'l3', memberId: 'm-ece', kind: 'task_reward', balDelta: 5, note: 'Çiçekleri sula', createdAt: at(-1, 19, 30) },
   { id: 'l4', memberId: 'm-ali', kind: 'reward_redeem', balDelta: -20, note: '30 dk ekstra tablet', createdAt: at(-3, 17) },
 ];
 
 export const demoRewards: Reward[] = [
-  { id: 'r1', title: '30 dk ekstra tablet', costBal: 20, icon: 'tablet-portrait-outline' },
-  { id: 'r2', title: 'Pizza akşamında seçim hakkı', costBal: 40, icon: 'pizza-outline' },
-  { id: 'r3', title: 'Hafta sonu sinema', costBal: 120, icon: 'film-outline' },
+  { id: 'r1', title: '30 dk ekstra tablet', costBal: 20, icon: 'homework' },
+  { id: 'r2', title: 'Pizza akşamında seçim hakkı', costBal: 40, icon: 'cook' },
+  { id: 'r3', title: 'Hafta sonu sinema', costBal: 120, icon: 'heart' },
 ];
 
-export const taskTemplates = [
-  { title: 'Oyuncaklarını topla', icon: 'cube-outline', bal: 5, minAge: 3 },
-  { title: 'Odanı topla', icon: 'bed-outline', bal: 15, minAge: 6 },
-  { title: 'Çöpü çıkar', icon: 'trash-outline', bal: 5, minAge: 8 },
-  { title: 'Sofrayı kur', icon: 'restaurant-outline', bal: 5, minAge: 6 },
-  { title: 'Salonu süpür', icon: 'sparkles-outline', bal: 15, minAge: 9 },
-  { title: 'Çamaşırları makineye at', icon: 'shirt-outline', bal: 10, minAge: 10 },
-  { title: 'Çiçekleri sula', icon: 'leaf-outline', bal: 5, minAge: 5 },
-  { title: 'Bulaşık makinesini boşalt', icon: 'water-outline', bal: 10, minAge: 9 },
-] as const;
+/** Yeni görev ekranındaki hazır şablonlar. Başlık seçilen dile göre gelir. */
+export const taskTemplates: { key: StringKey; icon: ChoreIconName; bal: number; minAge: number }[] = [
+  { key: 'tpl_toys', icon: 'toys', bal: 5, minAge: 3 },
+  { key: 'tpl_bed', icon: 'bed', bal: 15, minAge: 6 },
+  { key: 'tpl_trash', icon: 'trash', bal: 5, minAge: 8 },
+  { key: 'tpl_table', icon: 'table', bal: 5, minAge: 6 },
+  { key: 'tpl_sweep', icon: 'sweep', bal: 15, minAge: 9 },
+  { key: 'tpl_laundry', icon: 'laundry', bal: 10, minAge: 10 },
+  { key: 'tpl_plant', icon: 'plant', bal: 5, minAge: 5 },
+  { key: 'tpl_dishwasher', icon: 'dishwasher', bal: 10, minAge: 9 },
+  { key: 'tpl_dishes', icon: 'dishes', bal: 10, minAge: 10 },
+  { key: 'tpl_fold', icon: 'fold', bal: 10, minAge: 8 },
+  { key: 'tpl_petfood', icon: 'petfood', bal: 5, minAge: 6 },
+  { key: 'tpl_homework', icon: 'homework', bal: 10, minAge: 6 },
+  { key: 'tpl_shopping', icon: 'shopping', bal: 15, minAge: 14 },
+  { key: 'tpl_mop', icon: 'mop', bal: 15, minAge: 11 },
+  { key: 'tpl_window', icon: 'window', bal: 15, minAge: 12 },
+  { key: 'tpl_car', icon: 'car', bal: 20, minAge: 12 },
+];

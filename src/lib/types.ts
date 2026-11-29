@@ -3,6 +3,8 @@
 export type MemberRole = 'owner' | 'parent' | 'teen' | 'child' | 'helper';
 
 export type AssignmentStatus =
+  | 'open' // ortada: henüz kimse üstlenmedi
+  | 'unclaimed' // süresi doldu ve kimse üstlenmedi
   | 'assigned'
   | 'in_progress'
   | 'submitted'
@@ -42,7 +44,7 @@ export type Assignment = {
   title: string;
   description: string | null;
   icon: string;
-  assigneeId: string;
+  assigneeId: string | null; // null = ortada
   createdById: string | null;
   dueAt: string; // ISO
   balValue: number;
@@ -74,7 +76,7 @@ export type NewTaskInput = {
   title: string;
   description?: string;
   icon: string;
-  assigneeId: string;
+  assigneeId: string | null; // null = ortaya at
   dueAt: string;
   balValue: number;
   penaltyValue: number;

@@ -2,14 +2,24 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, ErrorText, Field, Row, Screen, T } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Field, Row, Screen, T } from '@/components/ui';
+import { Viz } from '@/components/viz';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { usePrefs, useT, type LangPref } from '@/providers/prefs';
 import { useSession } from '@/providers/session';
+
+const langs: { v: LangPref; label: string }[] = [
+  { v: 'tr', label: 'Türkçe' },
+  { v: 'en', label: 'English' },
+  { v: 'de', label: 'Deutsch' },
+];
 
 export default function Giris() {
   const c = useTheme();
+  const { t, tError, lang } = useT();
+  const prefs = usePrefs();
   const { signIn, signUp, enterDemo } = useSession();
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState('');
@@ -26,10 +36,10 @@ export default function Giris() {
       if (mode === 'in') await signIn(email.trim(), password);
       else {
         await signUp(email.trim(), password);
-        setInfo('Hesabın oluşturuldu. E-postana gelen bağlantıyla doğrulayıp giriş yapabilirsin.');
+        setInfo(t('signupDone'));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(tError(e));
     } finally {
       setBusy(false);
     }
@@ -37,51 +47,51 @@ export default function Giris() {
 
   return (
     <Screen>
+      <Row style={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        {langs.map((x) => (
+          <Chip key={x.v} label={x.label} selected={lang === x.v} onPress={() => prefs.set({ lang: x.v })} />
+        ))}
+      </Row>
       <View style={[styles.hero, { backgroundColor: c.honey }]}>
-        <View style={[styles.logo, { backgroundColor: '#FFF9EC' }]}>
-          <Ionicons name="happy-outline" size={40} color="#2A2430" />
-        </View>
-        <T variant="display" style={{ color: '#2A2430' }}>
-          Her Yer Her Yerde
+        <Viz size={130} mood="happy" style={{ alignSelf: 'center' }} />
+        <T variant="display" style={{ color: c.onHoney }}>
+          {t('appName')}
         </T>
-        <T style={{ color: '#2A2430' }}>Evin işleri paylaşılır, emek bal olur. Kovanını kur, görevleri dağıt, birlikte kazanın.</T>
+        <T style={{ color: c.onHoney }}>{t('tagline')}</T>
       </View>
 
       {isSupabaseConfigured ? (
         <Card>
-          <T variant="heading">{mode === 'in' ? 'Giriş yap' : 'Hesap oluştur'}</T>
-          <Field label="E-posta" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-          <Field label="Şifre" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+          <T variant="heading">{mode === 'in' ? t('signIn') : t('signUp')}</T>
+          <Field label={t('email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+          <Field label={t('password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
           <ErrorText message={error} />
-          {info ? <T variant="caption" color="mint">{info}</T> : null}
-          <Button label={mode === 'in' ? 'Giriş yap' : 'Hesap oluştur'} onPress={submit} loading={busy} disabled={!email || password.length < 6} />
-          <Button
-            variant="ghost"
-            label={mode === 'in' ? 'Hesabın yok mu? Kayıt ol' : 'Zaten hesabın var mı? Giriş yap'}
-            onPress={() => setMode(mode === 'in' ? 'up' : 'in')}
-          />
+          {info ? (
+            <T variant="caption" color="mint">
+              {info}
+            </T>
+          ) : null}
+          <Button label={mode === 'in' ? t('signIn') : t('signUp')} onPress={submit} loading={busy} disabled={!email || password.length < 6} />
+          <Button variant="ghost" label={mode === 'in' ? t('toSignUp') : t('toSignIn')} onPress={() => setMode(mode === 'in' ? 'up' : 'in')} />
           <T variant="caption" color="textMuted">
-            Apple ve Google ile giriş, mağaza derlemesinde eklenecek.
+            {t('socialLater')}
           </T>
         </Card>
       ) : (
         <Card tone="soft">
           <Row>
             <Ionicons name="flask-outline" size={20} color={c.honeyDeep} />
-            <T variant="bodyBold">Demo modu</T>
+            <T variant="bodyBold">{t('demoTitle')}</T>
           </Row>
-          <T color="textMuted">
-            Supabase bilgileri henüz .env dosyasına girilmedi. Örnek "Yılmaz Kovanı" ile uygulamayı gezebilirsin; yaptığın değişiklikler sadece bu oturumda kalır.
-          </T>
+          <T color="textMuted">{t('demoBody')}</T>
         </Card>
       )}
 
-      {!isSupabaseConfigured ? <Button label="Demo kovanı gez" icon="arrow-forward" onPress={enterDemo} /> : null}
+      {!isSupabaseConfigured ? <Button label={t('demoCta')} icon="arrow-forward" onPress={enterDemo} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: Radius.lg, padding: Spacing.xl, gap: Spacing.md, marginTop: Spacing.lg },
-  logo: { width: 72, height: 72, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  hero: { borderRadius: Radius.lg, padding: Spacing.xl, gap: Spacing.md },
 });

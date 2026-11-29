@@ -33,6 +33,8 @@ Deno.serve(async (req) => {
       product: 'aile_plus',
       status,
       will_renew: willRenew,
+      // Deneme süresindeki ailelerin AI hakkı daha sınırlı (ai-gateway LIMITS.trial)
+      is_trial: event.period_type === 'TRIAL',
       expires_at: event.expiration_at_ms ? new Date(event.expiration_at_ms).toISOString() : null,
       source: `revenuecat:${event.store ?? 'unknown'}`,
       updated_at: new Date().toISOString(),

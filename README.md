@@ -25,14 +25,50 @@ Telefonda denemek için `npx expo start` çalıştırıp QR kodu Expo Go ile oku
    ```
 4. Gizli değişkenleri gir ve fonksiyonları yayınla:
    ```powershell
-   npx supabase secrets set ANTHROPIC_API_KEY=<anahtar> REVENUECAT_WEBHOOK_SECRET=<rastgele-uzun-metin>
+   npx supabase secrets set ANTHROPIC_API_KEY=<anahtar> REVENUECAT_WEBHOOK_SECRET=<rastgele-uzun-metin> CRON_SECRET=<rastgele-uzun-metin> AI_FREE_DAILY_BUDGET_USD=0.5
    npx supabase functions deploy ai-gateway
    npx supabase functions deploy revenuecat-webhook
+   npx supabase functions deploy proof-cleanup
    ```
-5. Süresi dolan görevler için Supabase SQL editöründe pg_cron eklentisini açıp şunu çalıştır:
+   `AI_FREE_DAILY_BUDGET_USD`: ücretsiz ailelerin toplam günlük Vız bütçesi. Aşılırsa Vız ücretsizlere ertesi güne kadar ara verir; ödeyen aileler etkilenmez.
+5. Zamanlanmış işler (Supabase SQL editöründe `pg_cron` ve `pg_net` eklentilerini açıp):
    ```sql
+   -- Süresi dolan görevler ve ceza: 10 dakikada bir
    select cron.schedule('gorev-suresi', '*/10 * * * *', $$select public.process_overdue()$$);
+   -- Kanıt fotoğrafı temizliği: her gece 03:00
+   select cron.schedule('kanit-temizligi', '0 3 * * *', $$
+     select net.http_post(
+       url := 'https://<proje-ref>.supabase.co/functions/v1/proof-cleanup',
+       headers := jsonb_build_object('x-cron-secret', '<CRON_SECRET>')
+     )
+   $$);
    ```
+
+## Plan sınırları
+
+| | Ücretsiz | Deneme (7 gün, yıllık plan) | Aile+ |
+|---|---|---|---|
+| Kovan üyesi | 2 | sınırsız | sınırsız |
+| Aynı anda açık görev | 8 | sınırsız | sınırsız |
+| Vız fotoğraf kontrolü / ay | 3 | 20 | 200 |
+| Vız mesajı / ay | 10 | 50 | 300 |
+
+Sınırlar iki yerde tutulur ve birlikte değiştirilmelidir: veritabanı (`free_member_limit`, `free_open_task_limit`) ve `supabase/functions/ai-gateway/index.ts` (`LIMITS`).
+
+## Logo ve ikonlar
+
+Logo kaynağı `assets/brand/viz-mark.svg`. Mağaza ikonları (App Store 1024, Android adaptif ön/arka plan ve monokrom, favicon, açılış ekranı) bundan üretilir:
+
+```powershell
+npm i -D sharp
+node scripts/brand-assets.mjs
+```
+
+Ev işi ikonları `src/components/icons.tsx` içinde (40 ikon, aynı çizim kuralları). Vız karakteri `src/components/viz.tsx`.
+
+## Diller
+
+Arayüz Türkçe, İngilizce ve Almanca (`src/i18n/strings.ts`). Yeni metin önce `tr` sözlüğüne eklenir; `en` ve `de` eksikse TypeScript hata verir.
 
 ## Klasör yapısı
 
@@ -46,6 +82,8 @@ Telefonda denemek için `npx expo start` çalıştırıp QR kodu Expo Go ile oku
 | `supabase/migrations/` | Tablolar, RLS kuralları, iş akışı fonksiyonları |
 | `supabase/functions/ai-gateway` | Vız: fotoğraf kontrolü ve sohbet, kota ve maliyet takibi |
 | `supabase/functions/revenuecat-webhook` | Abonelik değişikliklerini kovana yazar |
+| `supabase/functions/proof-cleanup` | Saklama süresi dolan kanıt fotoğraflarını siler |
+| `src/app/onay.tsx`, `src/app/ortada.tsx` | Kaydırarak karar: ebeveyn onay kuyruğu ve ortadaki görevleri üstlenme |
 
 ## Temel kurallar
 

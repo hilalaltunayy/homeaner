@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Vız işareti: hafif yandan görünen bal arısı. Şeffaf zemin; ikonlar bu çizimden üretilir (scripts/brand-assets.mjs). -->
+  <defs>
+    <clipPath id="abdomen">
+      <ellipse cx="410" cy="610" rx="235" ry="190" transform="rotate(-18 410 610)"/>
+    </clipPath>
+  </defs>
+  <g stroke="#2A2430" stroke-width="22" stroke-linejoin="round" stroke-linecap="round">
+    <!-- kanatlar (arkada) -->
+    <ellipse cx="330" cy="330" rx="150" ry="98" transform="rotate(-38 330 330)" fill="#DDEFFA"/>
+    <ellipse cx="470" cy="300" rx="128" ry="86" transform="rotate(-8 470 300)" fill="#EEF7FD"/>
+    <!-- iğne -->
+    <path d="M205 708 L148 742 L214 748 Z" fill="#2A2430" stroke-width="16"/>
+    <!-- gövde -->
+    <ellipse cx="410" cy="610" rx="235" ry="190" transform="rotate(-18 410 610)" fill="#FFC531"/>
+  </g>
+  <g clip-path="url(#abdomen)" fill="#2A2430">
+    <path d="M250 380 L330 360 L420 860 L330 880 Z"/>
+    <path d="M110 440 L190 420 L280 900 L190 920 Z"/>
+  </g>
+  <ellipse cx="410" cy="610" rx="235" ry="190" transform="rotate(-18 410 610)" fill="none" stroke="#2A2430" stroke-width="22"/>
+  <g stroke="#2A2430" stroke-width="22" stroke-linecap="round" fill="none">
+    <!-- antenler -->
+    <path d="M600 300 C585 220 545 175 490 150"/>
+    <path d="M720 296 C745 215 790 175 850 160"/>
+  </g>
+  <circle cx="482" cy="146" r="34" fill="#2A2430"/>
+  <circle cx="858" cy="156" r="34" fill="#2A2430"/>
+  <!-- kafa -->
+  <circle cx="660" cy="480" r="220" fill="#FFC531" stroke="#2A2430" stroke-width="22"/>
+  <!-- yanaklar -->
+  <ellipse cx="545" cy="565" rx="44" ry="27" fill="#FF8F73" opacity=".75"/>
+  <ellipse cx="800" cy="565" rx="44" ry="27" fill="#FF8F73" opacity=".75"/>
+  <!-- gözler -->
+  <ellipse cx="600" cy="465" rx="50" ry="60" fill="#FFFFFF" stroke="#2A2430" stroke-width="14"/>
+  <ellipse cx="735" cy="465" rx="50" ry="60" fill="#FFFFFF" stroke="#2A2430" stroke-width="14"/>
+  <circle cx="612" cy="478" r="31" fill="#2A2430"/>
+  <circle cx="747" cy="478" r="31" fill="#2A2430"/>
+  <circle cx="624" cy="462" r="11" fill="#FFFFFF"/>
+  <circle cx="759" cy="462" r="11" fill="#FFFFFF"/>
+  <!-- gülümseme -->
+  <path d="M622 580 Q672 630 722 580" fill="none" stroke="#2A2430" stroke-width="20" stroke-linecap="round"/>
+</svg>

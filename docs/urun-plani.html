@@ -88,7 +88,7 @@ pre.mermaid{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:
 
 <header class="hero">
   <div class="inner">
-    <div class="eyebrow">Ürün planı · v0.1 · 29 Kasım 2026</div>
+    <div class="eyebrow">Ürün planı · v0.2 · kararlar işlendi · 29 Kasım 2026</div>
     <h1>Her Yer Her Yerde</h1>
     <p>Ailenin ev görevlerini paylaştığı, yapılan işin fotoğrafla kanıtlandığı, emeğin "bal" puanı ve aile kumbarasıyla ödüllendirildiği, yapay zekâ destekli aile uygulaması.</p>
     <div class="chips"><span class="chip">iOS · Android · Web</span><span class="chip">Expo + Supabase</span><span class="chip">RevenueCat</span><span class="chip">Claude Haiku 5.5</span></div>
@@ -97,8 +97,26 @@ pre.mermaid{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:
 
 <main class="wrap">
   <nav class="toc" aria-label="İçindekiler">
-    <a href="#konsept">Konsept</a><a href="#tasarim">Renk ve tasarım</a><a href="#mimari">Mimari</a><a href="#roller">Roller</a><a href="#gorev">Görev döngüsü</a><a href="#odul">Ödül ve kumbara</a><a href="#ai">Yapay zekâ</a><a href="#sayfalar">Sayfa ağacı</a><a href="#akis">Akışlar</a><a href="#veri">Veritabanı</a><a href="#gelir">Gelir modeli</a><a href="#sosyal">Sosyal lig</a><a href="#riskler">Mağaza riskleri</a><a href="#yol">Yol haritası</a><a href="#sorular">Kararlar</a>
+    <a href="#kararlar">Kararlar</a><a href="#konsept">Konsept</a><a href="#tasarim">Renk ve tasarım</a><a href="#mimari">Mimari</a><a href="#roller">Roller</a><a href="#gorev">Görev döngüsü</a><a href="#odul">Ödül ve kumbara</a><a href="#ai">Yapay zekâ</a><a href="#sayfalar">Sayfa ağacı</a><a href="#akis">Akışlar</a><a href="#veri">Veritabanı</a><a href="#gelir">Gelir modeli</a><a href="#sosyal">Sosyal lig</a><a href="#riskler">Mağaza riskleri</a><a href="#yol">Yol haritası</a><a href="#sorular">Hesaplar</a>
   </nav>
+
+  <section id="kararlar">
+    <h2>Verilen kararlar</h2>
+    <p class="lead">v0.1'deki açık soruların cevapları. Aşağıdaki bölümler bu kararlara göre güncellendi.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Konu</th><th>Karar</th></tr></thead>
+      <tbody>
+        <tr><td>Tema</td><td>Kovan / arı teması kalıyor. Logo çalışması ayrı sayfada; önerilen yön "Petek Ev".</td></tr>
+        <tr><td>Ceza</td><td><strong>Varsayılan açık.</strong> Kovan kurulurken ebeveyne "Ceza açık, istersen Ayarlar'dan kapatabilirsin" bilgisi gösterilir. Ceza, ödülün yarısı; bakiye eksiye düşmez; 2 saat affetme süresi var.</td></tr>
+        <tr><td>Diller</td><td>İlk günden <strong>Türkçe, İngilizce, Almanca</strong>. Mağaza sayfaları, uygulama ve Vız'in cevapları üç dilde.</td></tr>
+        <tr><td>Fiyat</td><td>TRY, USD ve EUR fiyatları belirlendi. Ücretsiz sürüm daha sıkı; ücretsiz kullanıcıların AI maliyetine sabit bir üst sınır konuyor.</td></tr>
+        <tr><td>Deneme</td><td>7 gün, <strong>sadece yıllık planda</strong>. Deneme hakkını mağaza Apple / Google hesabına bağlıyor; yeni e-posta açmak yeni deneme getirmiyor.</td></tr>
+        <tr><td>Tasarım yöntemi</td><td>Figma yerine: kararlar tasarım çalışması sayfasında, ekranlar doğrudan kodda. Ücretsiz, hızlı ve her değişiklik telefonda ve webde anında görülüyor.</td></tr>
+        <tr><td>Fotoğraf saklama</td><td>Kanıt fotoğrafları ebeveyn karar verdikten <strong>7 gün sonra</strong> silinir (karar verilmediyse en geç 14 gün). Görev kaydı ve Vız notu kalır.</td></tr>
+        <tr><td>Altyapı bütçesi</td><td>Gelir gelene kadar Supabase ücretsiz planı. Anthropic hesabında aylık harcama limiti + uygulamada günlük AI bütçe sigortası.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
 
   <section id="konsept">
     <h2>Konsept: aile bir kovandır</h2>
@@ -266,7 +284,7 @@ stateDiagram-v2
       <li>Ebeveyn kovan kasasına para girer: "Bu ay görevler için 500 ₺ ayırdım."</li>
       <li>Her görevin bir bal değeri olur (örneğin çöp çıkarmak 5, oda toplamak 15 bal). Ebeveyn bir kur belirler: <strong>1 bal = 1 ₺</strong> gibi.</li>
       <li>Görev onaylanınca bal çocuğun kavanozuna yazılır. Kasada yeterli para varsa karşılığı da kavanoza geçer.</li>
-      <li>Süresi dolan görevde ayarlanan kadar bal düşer. Ceza, kazanılan ödülün en fazla yarısı kadar olabilir ve bakiye eksiye düşmez. Bu sınırlar varsayılan olarak açık.</li>
+      <li>Süresi dolan görevde ayarlanan kadar bal düşer. Ceza, görevin ödülünün yarısıdır ve bakiye eksiye düşmez. Ebeveynin süre dolduktan sonra 2 saat affetme hakkı vardır. <strong>Ceza varsayılan olarak açık gelir;</strong> kovan kurulurken ebeveyne bunu ve Ayarlar'dan kapatabileceğini anlatan bir kart gösterilir.</li>
       <li>Çocuk bakiyesini <strong>ödül mağazasında</strong> harcar: ebeveynin tanımladığı ödüller ("30 dk ekstra tablet", "pizza akşamı seçimi", "sinema", "harçlık olarak çek"). Ebeveyn onaylayınca bakiye düşer.</li>
     </ol>
     <h3>Ek motivasyon mekanikleri</h3>
@@ -276,7 +294,7 @@ stateDiagram-v2
       <div class="card"><h3>Aile görevi</h3><p>"Hep birlikte bahar temizliği": herkes yaparsa tüm kovana bonus. Rekabet kadar iş birliği de olsun.</p></div>
       <div class="card"><h3>Rozetler</h3><p>"Çöp kahramanı", "Bulaşık ustası". Çocuklara yaşa göre farklı rozet setleri.</p></div>
     </div>
-    <p>Pedagojik not: ilk açılışta ebeveyne "ceza yerine kazanamama" modunu önereceğiz. Araştırmalar çocuklarda ödülün cezadan daha iyi çalıştığını gösteriyor. Ceza tamamen kapatılabilir; açmak isteyen açar.</p>
+    <p>Ceza bilgilendirme kartında Vız kısa bir öneri de yapar: "Çocuklarda ödül genelde cezadan daha iyi çalışır. Cezayı istediğin zaman kapatabilirsin." Karar ebeveynde kalır.</p>
   </section>
 
   <section id="ai">
@@ -299,14 +317,22 @@ stateDiagram-v2
         <tr><td>Haftalık özet</td><td class="num">~6.000 / 600</td><td class="num">~$0,0009</td><td class="num">~$0,90</td></tr>
       </tbody>
     </table></div>
-    <p>Bu hesapla aktif bir Aile+ ailesi (ayda 120 fotoğraf, 200 mesaj, 4 özet) aylık yaklaşık <strong>$0,15</strong> AI maliyeti yaratır; abonelik geliri bunun 25 katından fazla. Ücretsiz bir aile (ayda 10 fotoğraf, 20 mesaj) yaklaşık $0,015 tutar: 10.000 ücretsiz aile bile ayda ~$150 eder. Rakamlar tahmini; ilk testte gerçek token sayılarını ölçüp güncelleyeceğiz.</p>
-    <h3>Maliyet patlamasına karşı korumalar</h3>
-    <ul>
-      <li>Aile başına aylık kota (<code>ai_usage</code> tablosu); kota dolunca Vız kibarca bekletir.</li>
-      <li>Fotoğraflar sunucuya gitmeden telefonda küçültülür.</li>
-      <li>Sağlayıcı panelinde aylık harcama limiti; Edge Function'da da günlük toplam bütçe sigortası.</li>
-      <li>Sistem istemi önbelleğe alınır; tekrar eden kısım için ödeme çok düşer.</li>
-    </ul>
+    <div class="tbl"><table>
+      <thead><tr><th>Kullanıcı tipi</th><th>Aylık AI hakkı</th><th>En kötü durumda aile başı maliyet</th></tr></thead>
+      <tbody>
+        <tr><td>Ücretsiz</td><td>3 fotoğraf kontrolü, 10 Vız mesajı</td><td class="num">~$0,007</td></tr>
+        <tr><td>Deneme (7 gün)</td><td>20 fotoğraf, 50 mesaj</td><td class="num">~$0,04 (tek sefer)</td></tr>
+        <tr><td>Aile+</td><td>200 fotoğraf, 300 mesaj</td><td class="num">~$0,24 (net gelir ~$3,5–4,2)</td></tr>
+      </tbody>
+    </table></div>
+    <p>Ücretsiz kullanıcı hiç para ödemese bile 10.000 ücretsiz aile ayda en fazla ~$70 eder. Ama asıl güvence aşağıdaki sabit tavan: kaç kişi gelirse gelsin ücretsiz kullanıcıların toplam AI harcaması senin belirlediğin rakamı geçemez.</p>
+    <h3>Cüzdanını koruyan dört katman</h3>
+    <ol>
+      <li><strong>Aile başına aylık kota</strong> (<code>ai_usage</code> tablosu). Kota dolunca Vız kibarca "bu ayki hakkın doldu" der ve Aile+'yı önerir.</li>
+      <li><strong>Ücretsiz kullanıcılar için günlük toplam bütçe</strong>: örneğin günde $0,50. O gün ücretsiz kullanıcıların toplam harcaması bu rakama ulaşırsa Vız ücretsizlere ertesi güne kadar ara verir; ödeyen aileler etkilenmez. Bu ayar ile ilk ayın en kötü durumu ~$15'tır ve istediğin zaman değiştirilir.</li>
+      <li><strong>Anthropic hesabında aylık harcama limiti.</strong> Kod hatası olsa bile fatura bu limiti aşamaz.</li>
+      <li><strong>Fotoğraflar telefonda 768 px'e küçültülür</strong>, sistem istemi önbelleğe alınır. Her çağrı olabilecek en az token'ı kullanır.</li>
+    </ol>
     <div class="note"><p><strong>"Tamamen ücretsiz" model neden değil?</strong> Bazı sağlayıcıların ücretsiz katmanları var, ama bunlar genellikle gönderilen veriyi model eğitiminde kullanma hakkı saklı tutar ve hız sınırı koyar. Bizim gönderdiğimiz şey çocuk odalarının fotoğrafları. Bu hem ailelerin güvenine hem App Store gizlilik kurallarına aykırı. Kuruşlar seviyesindeki ücretli bir katman, ücretsiz ama riskli bir katmandan çok daha iyi bir anlaşma.</p></div>
   </section>
 
@@ -405,24 +431,44 @@ flowchart TD
     <div class="tbl"><table>
       <thead><tr><th>Özellik</th><th>Ücretsiz</th><th>Aile+</th></tr></thead>
       <tbody>
-        <tr><td>Kovan üyesi</td><td>3 kişi</td><td class="yes">Sınırsız</td></tr>
-        <tr><td>Aktif görev</td><td>10</td><td class="yes">Sınırsız</td></tr>
-        <tr><td>Tekrarlayan görev, takvim</td><td class="no">—</td><td class="yes">Var</td></tr>
-        <tr><td>Bal ve basit ödüller</td><td class="yes">Var</td><td class="yes">Var</td></tr>
-        <tr><td>Bal kavanozu, hedefler, ödül mağazası</td><td>1 hedef</td><td class="yes">Sınırsız</td></tr>
-        <tr><td>Vız fotoğraf kontrolü</td><td>Ayda 10</td><td class="yes">Ayda 300</td></tr>
-        <tr><td>Vız asistanı ve haftalık özet</td><td>Ayda 20 mesaj</td><td class="yes">Ayda 500 mesaj</td></tr>
-        <tr><td>İstatistikler, temalar, maskot kostümleri</td><td class="no">—</td><td class="yes">Var</td></tr>
-        <tr><td>Kovan Ligi</td><td>İzleme</td><td class="yes">Katılım</td></tr>
+        <tr><td>Kovan üyesi</td><td>2 kişi</td><td class="yes">Sınırsız</td></tr>
+        <tr><td>Aynı anda açık görev</td><td>8</td><td class="yes">Sınırsız</td></tr>
+        <tr><td>Tekrarlayan görev ("her pazartesi çöp")</td><td class="no">—</td><td class="yes">Var</td></tr>
+        <tr><td>Fotoğraflı kanıt ve ebeveyn onayı</td><td class="yes">Var</td><td class="yes">Var</td></tr>
+        <tr><td>Bal, kavanoz, ödül mağazası</td><td>3 ödül, 1 hedef</td><td class="yes">Sınırsız</td></tr>
+        <tr><td>Vız fotoğraf kontrolü</td><td>Ayda 3</td><td class="yes">Ayda 200</td></tr>
+        <tr><td>Vız asistanı</td><td>Ayda 10 mesaj</td><td class="yes">Ayda 300 mesaj</td></tr>
+        <tr><td>Vız haftalık plan ve özet</td><td class="no">—</td><td class="yes">Var</td></tr>
+        <tr><td>Geçmiş ve istatistikler</td><td>Son 14 gün</td><td class="yes">Tamamı + "kim ne kadar yapıyor" adalet grafiği</td></tr>
+        <tr><td>Kovan Ligi, meydan okumalar</td><td>İzleme</td><td class="yes">Katılım</td></tr>
       </tbody>
     </table></div>
     <h3>Fiyat önerisi</h3>
+    <p><strong>Çiftler neden ödesin?</strong> Ücretsiz plan iki kişiyi kapsıyor, yani yeni evli bir çift uygulamayı bedavaya kullanabilir. Bu bilinçli: çift uygulamaya alışır, bebek gelince ya da kovana anne/babayı eklemek isteyince Aile+'ya geçer. Bugünden ödemek için de sebepleri var: tekrarlayan görevler, adalet grafiği ve Vız'in haftalık planı. Bunlar en çok iki çalışan yetişkinin işine yarayan özellikler.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Bölge</th><th>Aylık</th><th>Yıllık</th><th>Yıllıkta indirim</th></tr></thead>
+      <tbody>
+        <tr><td>Türkiye</td><td class="num">89,99 ₺</td><td class="num">649,99 ₺</td><td class="num">~%40</td></tr>
+        <tr><td>Euro bölgesi (Almanya vb.)</td><td class="num">4,99 €</td><td class="num">39,99 €</td><td class="num">~%33</td></tr>
+        <tr><td>ABD ve diğerleri</td><td class="num">$4,99</td><td class="num">$39,99</td><td class="num">~%33</td></tr>
+      </tbody>
+    </table></div>
+    <p class="lead">Mağaza fiyatına vergi dahildir. Almanya'da %19 KDV ve %15 mağaza payı düşünce 4,99 €'luk aboneliğin net geliri ~3,55 € kalır. Apple ve Google, yıllık geliri 1 milyon doların altındaki geliştiricilerden %15 alır; Küçük İşletme Programı'na başvurulmalı.</p>
+    <h3>Deneme süresi ve kötüye kullanım</h3>
+    <p>Anlattığın açık (iptal et, yeni e-postayla tekrar dene) mağaza tarafında kapalı: deneme hakkı bizim uygulamadaki e-postaya değil, <strong>Apple hesabına (Apple ID)</strong> ve <strong>Google hesabına</strong> bağlı. Apple'da her Apple ID bir abonelik grubunda yalnızca bir tanıtım teklifi kullanabilir. Google Play'de de "yeni müşteri" şartı Google hesabı üzerinden kontrol edilir. Uygulamada yüz tane e-posta açsa da telefonundaki Apple ID aynı olduğu için ikinci deneme çıkmaz.</p>
+    <ul>
+      <li>Deneme <strong>sadece yıllık planda</strong>, 7 gün. Aylık planda deneme yok.</li>
+      <li>Web'de (Stripe) deneme yok; orada bu korumayı mağaza yapmıyor.</li>
+      <li>Deneme süresinde AI hakkı sınırlı (20 fotoğraf, 50 mesaj). Biri yeni bir Apple ID açacak kadar uğraşsa bile en fazla ~$0,04'lık AI kullanır.</li>
+      <li>Yeni hesap yeni boş kovan demek: tüm görev geçmişi, bal ve seriler kaybolur. Bu da kendiliğinden caydırıcı.</li>
+    </ul>
+    <h3>Ek gelir yolları</h3>
     <div class="grid">
-      <div class="card"><h3>Türkiye</h3><p>Aylık <strong>89,99 ₺</strong><br>Yıllık <strong>649,99 ₺</strong> (yaklaşık %40 indirim)</p></div>
-      <div class="card"><h3>Yurt dışı</h3><p>Aylık <strong>$4,99</strong><br>Yıllık <strong>$39,99</strong></p></div>
-      <div class="card"><h3>Deneme</h3><p>Kovan kurulduktan hemen sonra <strong>7 gün ücretsiz Aile+</strong>. Aile ilk görevi atayıp değeri gördükten sonra paywall gelir.</p></div>
+      <div class="card"><h3>Hemen</h3><p>Tek seferlik satın almalar: Vız kostümleri, temalar, rozet paketleri. Mağaza içi satın alma ile, ek yasal yük yok.</p></div>
+      <div class="card"><h3>Faz 3</h3><p><strong>Partner ödüller:</strong> ödül mağazasında sinema bileti, kitap, oyuncak gibi gerçek ödüller. Aile partnerden alır, biz satış ortaklığı komisyonu alırız. Bionluk mantığına benzer bir pay, ama parayı biz tutmuyoruz.</p></div>
+      <div class="card"><h3>Faz 4 (lisanslı ortakla)</h3><p><strong>Gerçek harçlık cüzdanı:</strong> Bionluk'taki ortak havuz → onay → kesinti modelinin aynısı. Yapılabilir ama parayı <strong>lisanslı bir ödeme / e-para kuruluşunun</strong> tutması gerekir. Çocuk adına para hareketi olduğu için ek kurallar da var. Ancak bu ortaklıkla yapılır, biz komisyon alırız.</p></div>
     </div>
-    <p>Apple ve Google, yıllık 1 milyon doların altındaki geliştiricilerden %15 komisyon alır (Küçük İşletme Programı'na başvurulmalı). Web'den satılan abonelik Stripe üzerinden daha düşük komisyonla gelir ve RevenueCat ile aynı hakları açar. İleride ek gelir: tek seferlik maskot / tema paketleri, okullar ve aile danışmanları için toplu lisans.</p>
+    <div class="note risk"><p><strong>Bionluk modelini neden şimdi yapmıyoruz:</strong> Bu tür platformlar parayı genellikle kendileri değil, lisanslı bir ödeme kuruluşunun "pazar yeri" altyapısı üzerinden tutar. Biz parayı kendimiz tutup kesinti alırsak Türkiye'de 6493 sayılı kanun kapsamına gireriz. App Store da para transferi yapan uygulamalardan genellikle lisanslı bir kuruluş olmayı ya da onunla çalışmayı bekliyor. Bu adımdan önce bir avukatla ve ödeme kuruluşuyla görüşmek şart. Altyapıyı buna hazır tutuyoruz: bal defteri zaten değiştirilemez bir muhasebe defteri gibi tasarlandı.</p></div>
   </section>
 
   <section id="sosyal">
@@ -432,15 +478,33 @@ flowchart TD
       <li>Varsayılan her zaman <strong>gizli</strong>. Lige katılmak kovan sahibinin bilinçli kararı.</li>
       <li>Ligde sadece kovan rumuzu ("Sarı Kovan"), toplam haftalık bal ve şehir / ilçe görünür. Çocuk adı, fotoğrafı, tam konum asla görünmez.</li>
       <li>Ligler: arkadaş ligi (davet kodu ile, "üst komşu" senaryosu), ilçe ligi, ülke ligi. Haftalık sezon, sezon sonu rozetleri.</li>
-      <li>Puan ailenin büyüklüğüne göre normalize edilir, yoksa kalabalık aile hep kazanır.</li>
     </ul>
+    <h3>Sıralama neyle yapılır</h3>
+    <p>Ham bal toplamı adil değil: kalabalık aile ve cömert bal veren aile hep kazanır. Bu yüzden lig puanı, her ailenin kendi içinde ölçülen ve hile yapılması zor metriklerden hesaplanır:</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Metrik</th><th>Ne ölçer</th><th>Neden adil</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Tamamlama oranı</strong></td><td>Atanan görevlerin yüzde kaçı zamanında bitti</td><td>Aile büyüklüğünden ve bal miktarından bağımsız</td></tr>
+        <tr><td><strong>Kovan serisi</strong></td><td>Üst üste kaç gün en az bir görev tamamlandı</td><td>Sürekliliği ödüllendirir</td></tr>
+        <tr><td><strong>Katılım</strong></td><td>Kovandaki üyelerin yüzde kaçı bu hafta görev yaptı</td><td>Tek kişinin her şeyi yaptığı evi öne çıkarmaz</td></tr>
+        <tr><td><strong>Adalet skoru</strong></td><td>İşlerin üyeler arasında ne kadar dengeli dağıldığı (yaşa göre ağırlıklı)</td><td>Uygulamanın asıl amacı: evde yükü paylaşmak</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Sosyalleşmeyi büyütecek fikirler</h3>
+    <div class="grid">
+      <div class="card"><h3>Meydan okumalar</h3><p>"7 günlük bahar temizliği", "Bu hafta ekran yerine kitap". Aileler katılır, bitirenler rozet alır. Sponsorlu meydan okumalar ileride gelir kaynağı olur.</p></div>
+      <div class="card"><h3>Kovan tarifleri</h3><p>Aileler görev şablonu paketlerini paylaşır: "5 yaş için sabah rutini", "Yeni evliler için ev düzeni". En çok kullanılan paketler öne çıkar. Kişisel bilgi içermez.</p></div>
+      <div class="card"><h3>Paylaşılabilir başarı kartı</h3><p>"Sarı Kovan bu ay 120 görev tamamladı" yazan, Vız'li güzel bir görsel. Instagram'a paylaşılır, uygulamanın ücretsiz reklamı olur. Çocuk adı ve fotoğrafı yer almaz.</p></div>
+      <div class="card"><h3>Komşu kovanlar</h3><p>İki aile birbirini "komşu kovan" ekler, haftalık kim önde görür, birbirine alkış gönderir. Hep davetle, hep karşılıklı onayla.</p></div>
+    </div>
+    <p>Altyapı bunun için hazırlanıyor: haftalık metrikler <code>family_stats_weekly</code> tablosunda hesaplanacak, lig ve meydan okumalar ayrı tablolarda duracak. Herkese açık tablolar ailenin iç verisine hiç dokunmayacak; sadece hesaplanmış skorları görecek.</p>
   </section>
 
   <section id="riskler">
     <h2>Mağaza ve gizlilik riskleri</h2>
     <div class="grid">
       <div class="card"><h3>Kids kategorisi</h3><p>Uygulamayı App Store'un "Kids" kategorisine koymuyoruz; o kategori üçüncü taraf analitiği neredeyse tamamen yasaklıyor. Hedef kitle ebeveyn: kategori <strong>Lifestyle</strong> veya <strong>Productivity</strong>. Çocuk hesabını her zaman ebeveyn açar.</p></div>
-      <div class="card"><h3>KVKK, COPPA, GDPR</h3><p>Çocuktan e-posta, telefon, konum alınmaz. Ebeveyn onayı kayıt sırasında alınır. Fotoğraflar 30 gün sonra silinir. Hesap silme uygulama içinden yapılabilir (Apple zorunlu tutuyor).</p></div>
+      <div class="card"><h3>KVKK, COPPA, GDPR</h3><p>Çocuktan e-posta, telefon, konum alınmaz. Ebeveyn onayı kayıt sırasında alınır. Kanıt fotoğrafları ebeveyn karar verdikten 7 gün sonra silinir. Bu hem gizliliği korur hem de Supabase'in ücretsiz 1 GB depolama alanında kalmamızı sağlar. Hesap silme uygulama içinden yapılabilir (Apple zorunlu tutuyor).</p></div>
       <div class="card"><h3>Apple ile Giriş</h3><p>Google ile giriş varsa Apple ile giriş de zorunlu. Supabase Auth ikisini de destekliyor.</p></div>
       <div class="card"><h3>Para algısı</h3><p>Mağaza açıklamasında "gerçek para tutulmaz, kumbara bir takip defteridir" açıkça yazılır. İncelemede ödeme uygulaması sanılmasın.</p></div>
     </div>
@@ -449,21 +513,26 @@ flowchart TD
   <section id="yol">
     <h2>Yol haritası</h2>
     <div class="phases">
-      <div class="phase"><div class="k">Faz 0<small>Tasarım</small></div><ul><li>Maskot Vız ve görsel dil, AI ile karakter sayfası</li><li>Figma: tüm ekranlar, ebeveyn ve çocuk modu</li><li>Mağaza adı ve marka kontrolü</li></ul></div>
-      <div class="phase"><div class="k">Faz 1<small>MVP</small></div><ul><li>Kayıt, kovan kurma, davet, roller</li><li>Görev oluşturma, bildirim, kanıt fotoğrafı, ebeveyn onayı</li><li>Bal, kavanoz, basit ödül mağazası</li><li>Web sürümü (aynı kod)</li></ul></div>
+      <div class="phase"><div class="k">Faz 0<small>Tasarım</small></div><ul><li>Logo (Petek Ev), ikon seti, yüzen alt menü, canlı Vız karakteri: tasarım çalışması sayfasında</li><li>Mağaza adı, TÜRKPATENT ve mağaza ad kontrolü</li></ul></div>
+      <div class="phase"><div class="k">Faz 1<small>MVP</small></div><ul><li>Kayıt, kovan kurma, davet, roller, çocuk için PIN / QR ile giriş</li><li>Görev oluşturma, bildirim, kanıt fotoğrafı, kaydırarak onay kuyruğu</li><li>Bal, kavanoz, ödül mağazası, ceza (varsayılan açık, bilgilendirmeli)</li><li><strong>Türkçe, İngilizce, Almanca</strong> arayüz; açık / koyu tema</li><li>Web sürümü (aynı kod)</li></ul></div>
       <div class="phase"><div class="k">Faz 2<small>Gelir + AI</small></div><ul><li>RevenueCat, Aile+ aboneliği, deneme</li><li>Vız: fotoğraf kontrolü, konuşarak görev, haftalık özet</li><li>Tekrarlayan görevler, seri, rozetler</li><li>TestFlight ve kapalı test ile 10–20 gerçek aile</li></ul></div>
       <div class="phase"><div class="k">Faz 3<small>Sosyal</small></div><ul><li>Kovan Ligi, arkadaş ligi, sezonlar</li><li>İngilizce yerelleştirme, global mağazalar</li><li>Sesli asistan, ana ekran widget'ları</li></ul></div>
     </div>
   </section>
 
   <section id="sorular">
-    <h2>Senin vereceğin kararlar</h2>
-    <ol>
-      <li><strong>Kovan / arı teması</strong> uygun mu, yoksa başka bir maskot mu istersin?</li>
-      <li><strong>Ceza</strong> varsayılan olarak açık mı kapalı mı gelsin? Önerim: kapalı, ebeveyn açabilir.</li>
-      <li><strong>İlk dil</strong>: sadece Türkçe mi başlıyoruz, yoksa ilk günden İngilizce de olsun mu?</li>
-      <li><strong>Fiyat</strong>: yukarıdaki rakamlar uygun mu? Yıllık planı öne çıkarmayı öneriyorum.</li>
-      <li><strong>Ne zaman koda başlıyoruz</strong>: önce Figma tasarımı mı, yoksa Expo + Supabase iskeletini hemen kurup tasarımı onun üzerinde mi şekillendirelim?</li>
-    </ol>
+    <h2>Senden gerekecek hesaplar</h2>
+    <p>Kod tarafını ben yürütüyorum; aşağıdaki hesapları senin adına açamam, sırası gelince senden isteyeceğim. Şifre ya da gizli anahtar paylaşman gerekmeyecek; nereye gireceğini adım adım göstereceğim.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Hesap</th><th>Ne zaman</th><th>Maliyet</th></tr></thead>
+      <tbody>
+        <tr><td>Supabase</td><td>Faz 1 başında</td><td>Ücretsiz plan (500 MB veritabanı, 1 GB dosya, 5 GB trafik). 7 gün hiç kullanılmazsa durur; canlıya çıkınca bu sorun olmaz.</td></tr>
+        <tr><td>Expo (EAS)</td><td>Telefona ilk test derlemesi</td><td>Ücretsiz plan yeterli</td></tr>
+        <tr><td>Anthropic API</td><td>Vız'i gerçek modelle denerken</td><td>Kullandıkça; harcama limiti konacak</td></tr>
+        <tr><td>Apple Developer</td><td>TestFlight ve App Store</td><td>Yıllık $99</td></tr>
+        <tr><td>Google Play Console</td><td>Android kapalı test</td><td>Tek seferlik $25</td></tr>
+        <tr><td>RevenueCat</td><td>Faz 2, abonelik</td><td>Aylık $2.500 gelire kadar ücretsiz</td></tr>
+      </tbody>
+    </table></div>
   </section>
 </main>

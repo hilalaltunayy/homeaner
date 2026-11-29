@@ -17,6 +17,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Fonts, MaxContentWidth, Radius, Spacing, type ColorName } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/providers/prefs';
+
+import { UiIcon } from './icons';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -168,14 +171,15 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
   );
 }
 
-export function BalBadge({ value, size = 'md' }: { value: number; size?: 'md' | 'lg' }) {
+export function BalBadge({ value, size = 'md', signed = true }: { value: number; size?: 'md' | 'lg'; signed?: boolean }) {
   const c = useTheme();
+  const { t } = useT();
   const big = size === 'lg';
   return (
     <View style={[styles.bal, { backgroundColor: c.honeySoft }, big && styles.balLg]}>
-      <Ionicons name="water" size={big ? 22 : 14} color={c.honeyDeep} />
+      <UiIcon name="drop" size={big ? 24 : 15} color={c.honeyDeep} duo={c.honey} />
       <Text style={[big ? textStyles.title : textStyles.caption, { color: c.honeyDeep }]}>
-        {value > 0 ? `+${value}` : value} bal
+        {signed && value > 0 ? t('balPlus', { n: value }) : t('bal', { n: value })}
       </Text>
     </View>
   );

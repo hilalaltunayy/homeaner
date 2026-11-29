@@ -1,8 +1,7 @@
-import { useColorScheme } from 'react-native';
-
 import { Colors, type Palette } from '@/constants/theme';
+import { usePrefs } from '@/providers/prefs';
 
+/** Kullanıcının seçtiği temaya (açık / koyu / telefona göre) göre renk paleti. */
 export function useTheme(): Palette {
-  const scheme = useColorScheme();
-  return Colors[scheme === 'dark' ? 'dark' : 'light'];
+  return Colors[usePrefs().scheme];
 }

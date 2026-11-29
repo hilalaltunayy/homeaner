@@ -11,10 +11,17 @@ const MODEL = Deno.env.get('AI_MODEL') ?? 'claude-haiku-5-5';
 const PRICE_IN = 0.1;
 const PRICE_OUT = 0.5;
 
+// Aylık hak (aile başına). Plan sayfasındaki tabloyla aynı tutulmalı.
 const LIMITS = {
-  free: { photo: 10, messages: 20 },
-  plus: { photo: 300, messages: 500 },
+  free: { photo: 3, messages: 10 },
+  trial: { photo: 20, messages: 50 },
+  plus: { photo: 200, messages: 300 },
 };
+// Ücretsiz ailelerin TOPLAM günlük AI bütçesi ($). Aşılırsa Vız ücretsizlere ertesi güne kadar ara verir.
+const FREE_DAILY_BUDGET = Number(Deno.env.get('AI_FREE_DAILY_BUDGET_USD') ?? '0.5');
+
+const LANG_NAME: Record<string, string> = { tr: 'Türkçe', en: 'English', de: 'Deutsch' };
+const langOf = (x: unknown) => (typeof x === 'string' && x in LANG_NAME ? x : 'tr');
 
 const anthropic = new Anthropic(); // ANTHROPIC_API_KEY gizli değişkeninden okur
 
@@ -52,29 +59,49 @@ function monthStart() {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
 }
 
-async function checkQuota(familyId: string, kind: 'photo' | 'messages') {
+const today = () => new Date().toISOString().slice(0, 10);
+
+type Quota = { ok: boolean; code?: 'E_AI_QUOTA' | 'E_AI_BUSY'; tier: 'free' | 'trial' | 'plus'; usage: any };
+
+async function checkQuota(familyId: string, kind: 'photo' | 'messages'): Promise<Quota> {
   const admin = adminClient();
-  const [{ data: plus }, { data: usage }] = await Promise.all([
-    admin.rpc('has_family_plus', { fid: familyId }),
+  const [{ data: ent }, { data: usage }, { data: daily }] = await Promise.all([
+    admin
+      .from('entitlements')
+      .select('status, expires_at, is_trial')
+      .eq('family_id', familyId)
+      .eq('product', 'aile_plus')
+      .maybeSingle(),
     admin.from('ai_usage').select('*').eq('family_id', familyId).eq('month', monthStart()).maybeSingle(),
+    admin.from('ai_daily').select('free_cost_usd').eq('day', today()).maybeSingle(),
   ]);
-  const limit = (plus ? LIMITS.plus : LIMITS.free)[kind];
+  const active = ent?.status === 'active' && (!ent.expires_at || new Date(ent.expires_at) > new Date());
+  const tier = !active ? 'free' : ent!.is_trial ? 'trial' : 'plus';
   const used = kind === 'photo' ? (usage?.photo_checks ?? 0) : (usage?.messages ?? 0);
-  return { ok: used < limit, plus: Boolean(plus), usage };
+  if (used >= LIMITS[tier][kind]) return { ok: false, code: 'E_AI_QUOTA', tier, usage };
+  // Sabit tavan: ücretsizlerin toplam günlük harcaması bütçeyi geçtiyse bekletilir.
+  if (tier === 'free' && Number(daily?.free_cost_usd ?? 0) >= FREE_DAILY_BUDGET) return { ok: false, code: 'E_AI_BUSY', tier, usage };
+  return { ok: true, tier, usage };
 }
 
-async function recordUsage(familyId: string, kind: 'photo' | 'messages', tokensIn: number, tokensOut: number, prev: any) {
+async function recordUsage(familyId: string, kind: 'photo' | 'messages', tokensIn: number, tokensOut: number, quota: Quota) {
   const cost = (tokensIn * PRICE_IN + tokensOut * PRICE_OUT) / 1_000_000;
-  await adminClient()
-    .from('ai_usage')
-    .upsert({
-      family_id: familyId,
-      month: monthStart(),
-      photo_checks: (prev?.photo_checks ?? 0) + (kind === 'photo' ? 1 : 0),
-      messages: (prev?.messages ?? 0) + (kind === 'messages' ? 1 : 0),
-      cost_usd: Number(prev?.cost_usd ?? 0) + cost,
-    });
+  const admin = adminClient();
+  const prev = quota.usage;
+  await admin.from('ai_usage').upsert({
+    family_id: familyId,
+    month: monthStart(),
+    photo_checks: (prev?.photo_checks ?? 0) + (kind === 'photo' ? 1 : 0),
+    messages: (prev?.messages ?? 0) + (kind === 'messages' ? 1 : 0),
+    cost_usd: Number(prev?.cost_usd ?? 0) + cost,
+  });
+  if (quota.tier === 'free') {
+    const { data } = await admin.from('ai_daily').select('free_cost_usd').eq('day', today()).maybeSingle();
+    await admin.from('ai_daily').upsert({ day: today(), free_cost_usd: Number(data?.free_cost_usd ?? 0) + cost });
+  }
 }
+
+const quotaError = (q: Quota) => json({ error: q.code, code: q.code, upgrade: q.tier !== 'plus' }, q.code === 'E_AI_BUSY' ? 503 : 429);
 
 const textOf = (content: Anthropic.ContentBlock[]) =>
   content
@@ -82,7 +109,7 @@ const textOf = (content: Anthropic.ContentBlock[]) =>
     .map((b) => b.text)
     .join('');
 
-async function photoCheck(req: Request, submissionId: string) {
+async function photoCheck(req: Request, submissionId: string, lang: string) {
   // RLS: kullanıcı bu kovanın üyesi değilse satır gelmez.
   const { data: sub, error } = await userClient(req)
     .from('submissions')
@@ -93,7 +120,7 @@ async function photoCheck(req: Request, submissionId: string) {
   if (!sub.photo_path) return json({ error: 'Bu kanıtta fotoğraf yok' }, 400);
 
   const quota = await checkQuota(sub.family_id, 'photo');
-  if (!quota.ok) return json({ error: 'Bu ayki fotoğraf kontrolü hakkı doldu', upgrade: !quota.plus }, 429);
+  if (!quota.ok) return quotaError(quota);
 
   const file = await adminClient().storage.from('proofs').download(sub.photo_path);
   if (file.error || !file.data) return json({ error: 'Fotoğraf okunamadı' }, 500);
@@ -104,7 +131,7 @@ async function photoCheck(req: Request, submissionId: string) {
   const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 1024,
-    system: PHOTO_SYSTEM,
+    system: `${PHOTO_SYSTEM}\nexplanation alanını ${LANG_NAME[lang]} dilinde yaz.`,
     output_config: { effort: 'low', format: { type: 'json_schema', schema: VERDICT_SCHEMA } },
     messages: [
       {
@@ -139,17 +166,17 @@ async function photoCheck(req: Request, submissionId: string) {
     tokens_in: response.usage.input_tokens,
     tokens_out: response.usage.output_tokens,
   });
-  await recordUsage(sub.family_id, 'photo', response.usage.input_tokens, response.usage.output_tokens, quota.usage);
+  await recordUsage(sub.family_id, 'photo', response.usage.input_tokens, response.usage.output_tokens, quota);
   return json(verdict);
 }
 
-async function chat(req: Request, familyId: string, messages: ChatMessage[]) {
+async function chat(req: Request, familyId: string, messages: ChatMessage[], lang: string) {
   const db = userClient(req);
   const { data: family } = await db.from('families').select('id, name').eq('id', familyId).maybeSingle();
   if (!family) return json({ error: 'Kovan bulunamadı' }, 404);
 
   const quota = await checkQuota(familyId, 'messages');
-  if (!quota.ok) return json({ error: 'Bu ayki Vız mesaj hakkı doldu', upgrade: !quota.plus }, 429);
+  if (!quota.ok) return quotaError(quota);
 
   const [{ data: members }, { data: open }] = await Promise.all([
     db.from('family_members').select('display_name, role, birth_year').eq('family_id', familyId),
@@ -176,7 +203,7 @@ async function chat(req: Request, familyId: string, messages: ChatMessage[]) {
     output_config: { effort: 'low' },
     system: [
       { type: 'text', text: CHAT_SYSTEM },
-      { type: 'text', text: context },
+      { type: 'text', text: `Kullanıcıya ${LANG_NAME[lang]} dilinde cevap ver.\n\n${context}` },
     ],
     messages,
   });
@@ -185,7 +212,7 @@ async function chat(req: Request, familyId: string, messages: ChatMessage[]) {
     response.stop_reason === 'refusal'
       ? 'Bu konuda yardımcı olamıyorum. Görevler, dağıtım ya da kovanın haftası hakkında sorabilirsin.'
       : textOf(response.content);
-  await recordUsage(familyId, 'messages', response.usage.input_tokens, response.usage.output_tokens, quota.usage);
+  await recordUsage(familyId, 'messages', response.usage.input_tokens, response.usage.output_tokens, quota);
   return json({ reply });
 }
 
@@ -206,15 +233,16 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json();
+    const lang = langOf(body.lang);
     if (body.kind === 'photo_check' && typeof body.submission_id === 'string') {
-      return await photoCheck(req, body.submission_id);
+      return await photoCheck(req, body.submission_id, lang);
     }
     if (body.kind === 'chat' && typeof body.family_id === 'string' && validMessages(body.messages)) {
-      return await chat(req, body.family_id, body.messages);
+      return await chat(req, body.family_id, body.messages, lang);
     }
     return json({ error: 'Geçersiz istek' }, 400);
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return json({ error: 'Vız şu an çok yoğun, birazdan tekrar dene' }, 503);
+    if (e instanceof Anthropic.RateLimitError) return json({ error: 'E_AI_BUSY', code: 'E_AI_BUSY' }, 503);
     if (e instanceof Anthropic.APIError) {
       console.error('anthropic', e.status, e.message);
       return json({ error: 'Vız şu an yanıt veremiyor' }, 502);

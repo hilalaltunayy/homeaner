@@ -1,43 +1,46 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Switch } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { ChoreIcon, choreIconNames, UiIcon, type ChoreIconName } from '@/components/icons';
 import { TopBar } from '@/components/top-bar';
-import { Avatar, Button, Card, Chip, ErrorText, Field, Row, Screen, T, type IconName } from '@/components/ui';
+import { Avatar, Button, Card, Chip, ErrorText, Field, Row, Screen, T } from '@/components/ui';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { taskTemplates } from '@/lib/demo-data';
 import { repo } from '@/lib/repo';
+import { useT } from '@/providers/prefs';
 import { useSession } from '@/providers/session';
 
 const balOptions = [5, 10, 15, 20, 30];
+const POOL = '__pool__';
 
-function dueOptions() {
-  const today = new Date();
+function dueOptions(locale: string, todayLabel: string, tomorrowLabel: string) {
+  const now = new Date();
   const mk = (d: number, h: number) => {
-    const x = new Date(today);
+    const x = new Date(now);
     x.setDate(x.getDate() + d);
     x.setHours(h, 0, 0, 0);
     return x;
   };
-  const opts = [
-    { label: 'Bugün 18:00', date: mk(0, 18) },
-    { label: 'Bugün 21:00', date: mk(0, 21) },
-    { label: 'Yarın 12:00', date: mk(1, 12) },
-    { label: 'Yarın 18:00', date: mk(1, 18) },
-  ];
-  return opts.filter((o) => o.date.getTime() > Date.now());
+  const time = (d: Date) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  return [mk(0, 18), mk(0, 21), mk(1, 12), mk(1, 18)]
+    .filter((d) => d.getTime() > Date.now())
+    .map((date) => ({ date, label: `${date.getDate() === now.getDate() ? todayLabel : tomorrowLabel} ${time(date)}` }));
 }
 
 export default function YeniGorev() {
   const c = useTheme();
+  const { t, tError, locale } = useT();
   const { family, members, acting } = useSession();
   const assignable = members.filter((m) => m.id !== acting?.id);
-  const dues = dueOptions();
+  const dues = dueOptions(locale, t('today'), t('tomorrow'));
 
   const [title, setTitle] = useState('');
-  const [icon, setIcon] = useState<string>('checkbox-outline');
-  const [assigneeId, setAssigneeId] = useState(assignable[0]?.id ?? '');
+  const [icon, setIcon] = useState<ChoreIconName | 'task'>('task');
+  const [showIcons, setShowIcons] = useState(false);
+  const [assignee, setAssignee] = useState<string>(POOL);
   const [bal, setBal] = useState(10);
   const [dueIdx, setDueIdx] = useState(0);
   const [proof, setProof] = useState(true);
@@ -53,7 +56,7 @@ export default function YeniGorev() {
         {
           title: title.trim(),
           icon,
-          assigneeId,
+          assigneeId: assignee === POOL ? null : assignee,
           dueAt: dues[dueIdx].date.toISOString(),
           balValue: bal,
           penaltyValue: family!.penaltiesEnabled ? Math.floor(bal / 2) : 0,
@@ -63,58 +66,100 @@ export default function YeniGorev() {
       );
       router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(tError(e));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Screen
-      footer={
-        <Button label="Görevi ata" icon="paper-plane-outline" onPress={save} loading={busy} disabled={!title.trim() || !assigneeId || !dues[dueIdx]} />
-      }>
-      <TopBar title="Yeni görev" close />
+    <Screen footer={<Button label={t('saveTask')} icon="paper-plane-outline" onPress={save} loading={busy} disabled={!title.trim() || !dues[dueIdx]} />}>
+      <TopBar title={t('newTask')} close />
 
-      <Field label="Görev" placeholder="Örn. Çamaşırları makineye at" value={title} onChangeText={setTitle} />
+      <Row gap={10} style={{ alignItems: 'flex-end' }}>
+        <Pressable
+          onPress={() => setShowIcons((s) => !s)}
+          accessibilityRole="button"
+          accessibilityLabel={t('icon')}
+          style={[styles.iconPick, { backgroundColor: c.honeySoft, borderColor: showIcons ? c.honey : 'transparent' }]}>
+          <ChoreIcon name={icon} size={30} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Field label={t('task')} placeholder={t('taskPh')} value={title} onChangeText={setTitle} />
+        </View>
+      </Row>
+
+      {showIcons ? (
+        <Card>
+          <View style={styles.iconGrid}>
+            {choreIconNames.map((n) => (
+              <Pressable
+                key={n}
+                onPress={() => {
+                  setIcon(n);
+                  setShowIcons(false);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={n}
+                style={[styles.iconCell, { backgroundColor: icon === n ? c.honey : c.honeySoft }]}>
+                <ChoreIcon name={n} size={24} duo={icon === n ? c.surface : c.honey} />
+              </Pressable>
+            ))}
+          </View>
+        </Card>
+      ) : null}
 
       <T variant="label" color="textMuted">
-        Hazır şablonlar
+        {t('templates')}
       </T>
       <Row style={{ flexWrap: 'wrap' }}>
-        {taskTemplates.map((t) => (
-          <Chip
-            key={t.title}
-            label={t.title}
-            icon={t.icon as IconName}
-            selected={title === t.title}
+        {taskTemplates.map((tpl) => (
+          <Pressable
+            key={tpl.key}
             onPress={() => {
-              setTitle(t.title);
-              setIcon(t.icon);
-              setBal(t.bal);
+              setTitle(t(tpl.key));
+              setIcon(tpl.icon);
+              setBal(tpl.bal);
             }}
-          />
+            accessibilityRole="button"
+            style={[styles.tpl, { backgroundColor: title === t(tpl.key) ? c.honey : c.surface, borderColor: title === t(tpl.key) ? c.honey : c.border }]}>
+            <ChoreIcon name={tpl.icon} size={18} duo={title === t(tpl.key) ? c.surface : c.honey} />
+            <T variant="caption">{t(tpl.key)}</T>
+          </Pressable>
         ))}
       </Row>
 
       <T variant="label" color="textMuted">
-        Kime
+        {t('who')}
       </T>
       <Row style={{ flexWrap: 'wrap' }}>
+        <Card onPress={() => setAssignee(POOL)} tone={assignee === POOL ? 'honey' : 'surface'} style={styles.who}>
+          <Row>
+            <UiIcon name="hive" size={26} color={assignee === POOL ? c.onHoney : c.text} duo={assignee === POOL ? c.surface : c.honey} />
+            <T variant="bodyBold" style={assignee === POOL ? { color: c.onHoney } : undefined}>
+              {t('toPool')}
+            </T>
+          </Row>
+        </Card>
         {assignable.map((m) => (
-          <Card key={m.id} onPress={() => setAssigneeId(m.id)} tone={assigneeId === m.id ? 'honey' : 'surface'} style={{ paddingVertical: 10 }}>
+          <Card key={m.id} onPress={() => setAssignee(m.id)} tone={assignee === m.id ? 'honey' : 'surface'} style={styles.who}>
             <Row>
               <Avatar name={m.displayName} color={m.avatarColor} size={28} />
-              <T variant="bodyBold" style={assigneeId === m.id ? { color: c.onHoney } : undefined}>
+              <T variant="bodyBold" style={assignee === m.id ? { color: c.onHoney } : undefined}>
                 {m.displayName}
               </T>
             </Row>
           </Card>
         ))}
       </Row>
+      {assignee === POOL ? (
+        <T variant="caption" color="textMuted">
+          {t('toPoolHint')}
+        </T>
+      ) : null}
 
       <T variant="label" color="textMuted">
-        Son saat
+        {t('due')}
       </T>
       <Row style={{ flexWrap: 'wrap' }}>
         {dues.map((d, i) => (
@@ -123,11 +168,11 @@ export default function YeniGorev() {
       </Row>
 
       <T variant="label" color="textMuted">
-        Bal değeri
+        {t('balValue')}
       </T>
       <Row style={{ flexWrap: 'wrap' }}>
         {balOptions.map((b) => (
-          <Chip key={b} label={`${b} bal`} icon="water-outline" selected={bal === b} onPress={() => setBal(b)} />
+          <Chip key={b} label={t('bal', { n: b })} selected={bal === b} onPress={() => setBal(b)} />
         ))}
       </Row>
 
@@ -136,13 +181,13 @@ export default function YeniGorev() {
           <Row style={{ flex: 1 }}>
             <Ionicons name="camera-outline" size={20} color={c.text} />
             <T variant="bodyBold" style={{ flex: 1 }}>
-              Fotoğrafla kanıt iste
+              {t('askProof')}
             </T>
           </Row>
-          <Switch value={proof} onValueChange={setProof} trackColor={{ true: c.honey, false: c.border }} thumbColor="#FFFFFF" />
+          <Switch value={proof} onValueChange={setProof} trackColor={{ true: c.honey, false: c.border }} thumbColor="#FFFFFF" accessibilityLabel={t('askProof')} />
         </Row>
         <T variant="caption" color="textMuted">
-          {proof ? 'Vız fotoğrafa bakıp sana bir not yazar, son kararı sen verirsin.' : 'Görev bitince tek dokunuşla onaylarsın.'}
+          {proof ? t('proofOn') : t('proofOff')}
         </T>
       </Card>
 
@@ -150,3 +195,11 @@ export default function YeniGorev() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  iconPick: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  iconCell: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  tpl: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.pill, borderWidth: 1 },
+  who: { paddingVertical: 10 },
+});

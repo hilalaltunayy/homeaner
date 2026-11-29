@@ -7,3 +7,7 @@ verify_jwt = true
 # RevenueCat kendi gizli anahtarıyla gelir, Supabase oturumu taşımaz.
 [functions.revenuecat-webhook]
 verify_jwt = false
+
+# Zamanlanmış iş; x-cron-secret başlığıyla korunur.
+[functions.proof-cleanup]
+verify_jwt = false

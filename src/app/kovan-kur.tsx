@@ -1,9 +1,12 @@
 import { useState } from 'react';
 
 import { Button, Card, Chip, ErrorText, Field, Row, Screen, T } from '@/components/ui';
+import { Viz } from '@/components/viz';
+import { useT } from '@/providers/prefs';
 import { useSession } from '@/providers/session';
 
 export default function KovanKur() {
+  const { t, tError } = useT();
   const { createFamily, joinFamily, signOut } = useSession();
   const [mode, setMode] = useState<'new' | 'join'>('new');
   const [familyName, setFamilyName] = useState('');
@@ -19,7 +22,7 @@ export default function KovanKur() {
       if (mode === 'new') await createFamily(familyName.trim(), myName.trim());
       else await joinFamily(code, myName.trim());
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(tError(e));
     } finally {
       setBusy(false);
     }
@@ -29,26 +32,27 @@ export default function KovanKur() {
 
   return (
     <Screen>
-      <T variant="title">Kovanını kur</T>
-      <T color="textMuted">Kovan, evdeki herkesin görevlerinin, ballarının ve kavanozunun bir arada durduğu yer.</T>
-      <Row>
-        <Chip label="Yeni kovan" icon="add-circle-outline" selected={mode === 'new'} onPress={() => setMode('new')} />
-        <Chip label="Davet koduyla katıl" icon="key-outline" selected={mode === 'join'} onPress={() => setMode('join')} />
+      <Viz size={110} mood="listen" style={{ alignSelf: 'center' }} />
+      <T variant="title">{t('setupTitle')}</T>
+      <T color="textMuted">{t('setupBody')}</T>
+      <Row style={{ flexWrap: 'wrap' }}>
+        <Chip label={t('newHive')} icon="add-circle-outline" selected={mode === 'new'} onPress={() => setMode('new')} />
+        <Chip label={t('joinWithCode')} icon="key-outline" selected={mode === 'join'} onPress={() => setMode('join')} />
       </Row>
       <Card>
         {mode === 'new' ? (
-          <Field label="Kovan adı" placeholder="Örn. Yılmaz Kovanı" value={familyName} onChangeText={setFamilyName} />
+          <Field label={t('hiveName')} placeholder={t('hiveNamePh')} value={familyName} onChangeText={setFamilyName} />
         ) : (
-          <Field label="Davet kodu" placeholder="Örn. BAL-4821" autoCapitalize="characters" value={code} onChangeText={setCode} />
+          <Field label={t('inviteCode')} placeholder="BAL-4821" autoCapitalize="characters" value={code} onChangeText={setCode} />
         )}
-        <Field label="Kovanda görünecek adın" placeholder="Örn. Ayşe" value={myName} onChangeText={setMyName} />
+        <Field label={t('yourName')} placeholder={t('yourNamePh')} value={myName} onChangeText={setMyName} />
         <ErrorText message={error} />
-        <Button label={mode === 'new' ? 'Kovanı kur' : 'Kovana katıl'} onPress={submit} loading={busy} disabled={!ready} />
+        <Button label={mode === 'new' ? t('createHive') : t('joinHive')} onPress={submit} loading={busy} disabled={!ready} />
       </Card>
       <T variant="caption" color="textMuted">
-        Telefonu olmayan çocukları kovanı kurduktan sonra "Kovan" sekmesinden eklersin. Çocuklar için e-posta gerekmez.
+        {t('setupHint')}
       </T>
-      <Button variant="ghost" label="Çıkış yap" onPress={signOut} />
+      <Button variant="ghost" label={t('signOut')} onPress={signOut} />
     </Screen>
   );
 }
