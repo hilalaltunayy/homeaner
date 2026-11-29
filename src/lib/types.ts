@@ -70,7 +70,13 @@ export type NotificationKind =
   | 'task_redo'
   | 'due_soon'
   | 'task_penalized'
-  | 'member_joined';
+  | 'member_joined'
+  | 'reward_requested'
+  | 'reward_approved'
+  | 'reward_rejected'
+  | 'bonus_received'
+  | 'badge_earned'
+  | 'goal_reached';
 
 export type AppNotification = {
   id: string;
@@ -96,6 +102,53 @@ export type Reward = {
   costBal: number;
   icon: string;
 };
+
+/** Ödül isteği: çocuk ister, ebeveyn onaylayınca bal kavanozdan düşer. */
+export type Redemption = {
+  id: string;
+  memberId: string;
+  rewardId: string;
+  title: string;
+  costBal: number;
+  status: 'requested' | 'approved' | 'rejected' | 'cancelled';
+  createdAt: string;
+  decidedAt: string | null;
+};
+
+/** Birikim hedefi: kişi başına bir aktif hedef. */
+export type Goal = {
+  id: string;
+  memberId: string;
+  title: string;
+  targetBal: number;
+  reachedAt: string | null;
+};
+
+/** Kavanoz özeti: bakiye, onay bekleyen isteklere ayrılan bal, görev sayısı ve seri. */
+export type MemberStats = {
+  memberId: string;
+  balance: number;
+  reserved: number;
+  tasksDone: number;
+  tasksWeek: number;
+  currentStreak: number;
+  bestStreak: number;
+};
+
+export type BadgeId =
+  | 'first_task'
+  | 'tasks_10'
+  | 'tasks_50'
+  | 'tasks_100'
+  | 'streak_3'
+  | 'streak_7'
+  | 'streak_30'
+  | 'saver_100'
+  | 'saver_500'
+  | 'first_reward'
+  | 'goal_reached';
+
+export type EarnedBadge = { memberId: string; badge: BadgeId; earnedAt: string };
 
 export type NewTaskInput = {
   title: string;

@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Lang } from '@/i18n/strings';
 import { translate } from '@/providers/prefs';
 
+import { earnedBadges, localDay, streakFromDays } from './badges';
 import { DEVICE_CODE_ALPHABET, DEVICE_CODE_MINUTES, PIN_RE } from './device-code';
 import { demoAssignments, demoFamily, demoLedger, demoMembers, demoRewards } from './demo-data';
 import { nextOccurrence } from './repeat';
@@ -13,10 +14,15 @@ import type {
   AiVerdict,
   AppNotification,
   Assignment,
+  BadgeId,
   ChatMessage,
+  EarnedBadge,
+  Goal,
   LedgerEntry,
   Member,
+  MemberStats,
   NewTaskInput,
+  Redemption,
   Reward,
 } from './types';
 
@@ -72,6 +78,24 @@ export interface Repo {
   watch(familyId: string, userId: string): () => void;
   /** Kovanın saat dilimini kaydeder (tekrarlayan görevlerin saati buna göre hesaplanır). */
   setTimezone(familyId: string, timezone: string): Promise<void>;
+
+  // --- Kavanoz, ödüller, hedefler, seri ve rozetler (4. adım) ---
+  /** Ödül ekler (id yoksa) ya da günceller. Sadece ebeveyn. */
+  saveReward(familyId: string, reward: { id?: string; title: string; icon: string; costBal: number }): Promise<string>;
+  archiveReward(id: string): Promise<void>;
+  /** Bekleyen istekler + son 30 gündeki kararlar. */
+  listRedemptions(familyId: string): Promise<Redemption[]>;
+  /** Ödül ister; bal yetmezse E_NOT_ENOUGH_BAL. Bal ebeveyn onaylayınca düşer. */
+  requestReward(rewardId: string, memberId: string): Promise<void>;
+  decideRedemption(id: string, approve: boolean): Promise<void>;
+  cancelRedemption(id: string): Promise<void>;
+  /** Ebeveyn ekstra bal verir (artı) ya da düzeltme yapar (eksi). */
+  giveBonus(memberId: string, bal: number, note: string | null): Promise<void>;
+  listGoals(familyId: string): Promise<Goal[]>;
+  setGoal(memberId: string, title: string, targetBal: number): Promise<void>;
+  removeGoal(id: string): Promise<void>;
+  memberStats(familyId: string): Promise<MemberStats[]>;
+  listBadges(familyId: string): Promise<EarnedBadge[]>;
 }
 
 export type NewMemberInput = {
@@ -142,12 +166,54 @@ const demo = {
   archived: new Set<string>(),
   pins: new Map<string, { pin: string; failed: number; lockedUntil: number }>(),
   deviceCodes: new Map<string, { memberId: string; expires: number }>(),
+  rewards: demoRewards.map((r) => ({ ...r })),
+  redemptions: [] as Redemption[],
+  goals: [{ id: 'g1', memberId: 'm-ali', title: 'Lego seti', targetBal: 150, reachedAt: null }] as Goal[],
+  badges: [] as EarnedBadge[],
   notifications: [
     { id: 'n1', kind: 'proof_submitted', params: { title: 'Odanı topla', name: 'Ali', bal: 15 }, assignmentId: 'a3', readAt: null, createdAt: new Date(Date.now() - 25 * 60_000).toISOString() },
     { id: 'n2', kind: 'proof_submitted', params: { title: 'Oyuncaklarını kutuya topla', name: 'Ece', bal: 5 }, assignmentId: 'a6', readAt: null, createdAt: new Date(Date.now() - 55 * 60_000).toISOString() },
     { id: 'n3', kind: 'member_joined', params: { name: 'Mehmet' }, assignmentId: null, readAt: new Date().toISOString(), createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString() },
   ] as AppNotification[],
 };
+
+// Demo defteri: her hareketten sonra rozet ve hedef kontrolü (veritabanındaki check_progress'in karşılığı)
+function demoBalance(memberId: string) {
+  return demo.ledger.filter((e) => e.memberId === memberId).reduce((sum, e) => sum + e.balDelta, 0);
+}
+function demoStreak(memberId: string) {
+  const days = demo.ledger
+    .filter((e) => e.memberId === memberId && e.kind === 'task_reward')
+    .map((e) => localDay(new Date(e.createdAt)));
+  return streakFromDays(days, localDay(new Date()));
+}
+function demoCheckProgress(memberId: string, silent = false) {
+  const balance = demoBalance(memberId);
+  const goal = demo.goals.find((g) => g.memberId === memberId && !g.reachedAt);
+  if (goal && balance >= goal.targetBal) {
+    goal.reachedAt = new Date().toISOString();
+    const m = demo.members.find((x) => x.id === memberId);
+    if (!silent) demoNotify('goal_reached', { title: goal.title, name: m?.displayName ?? '' }, null);
+  }
+  const earned = earnedBadges({
+    tasksDone: demo.ledger.filter((e) => e.memberId === memberId && e.kind === 'task_reward').length,
+    currentStreak: demoStreak(memberId).current,
+    balance,
+    redeemed: demo.ledger.filter((e) => e.memberId === memberId && e.kind === 'reward_redeem').length,
+    goalsReached: demo.goals.filter((g) => g.memberId === memberId && g.reachedAt).length,
+  });
+  for (const badge of earned) {
+    if (demo.badges.some((b) => b.memberId === memberId && b.badge === badge)) continue;
+    demo.badges.push({ memberId, badge, earnedAt: new Date().toISOString() });
+    if (!silent) demoNotify('badge_earned', { badge }, null);
+  }
+}
+function demoAddLedger(e: Omit<LedgerEntry, 'id' | 'createdAt'>) {
+  demo.ledger.unshift({ ...e, id: `l${Date.now()}${Math.random()}`, createdAt: new Date().toISOString() });
+  demoCheckProgress(e.memberId);
+}
+// Örnek verideki hak edilmiş rozetler (bildirim üretmeden)
+for (const m of demoMembers) demoCheckProgress(m.id, true);
 
 function demoNotify(kind: AppNotification['kind'], params: AppNotification['params'], assignmentId: string | null) {
   demo.notifications.unshift({ id: `n${Date.now()}${Math.random()}`, kind, params, assignmentId, readAt: null, createdAt: new Date().toISOString() });
@@ -330,7 +396,7 @@ const demoRepo: Repo = {
     const a = demo.assignments.find((x) => x.id === id);
     if (!a || !a.assigneeId) return;
     if (approve) {
-      demo.ledger.unshift({ id: `l${Date.now()}`, memberId: a.assigneeId, kind: 'task_reward', balDelta: a.balValue, note: a.title, createdAt: new Date().toISOString() });
+      demoAddLedger({ memberId: a.assigneeId, kind: 'task_reward', balDelta: a.balValue, note: a.title });
       patch(id, { status: 'approved', parentNote: note ?? null });
       // Tekrarlayan görevse bir sonrakini üret (veritabanındaki generate_for_task'in demo karşılığı)
       if (a.repeatDays && a.repeatActive) {
@@ -366,7 +432,109 @@ const demoRepo: Repo = {
     return demo.ledger;
   },
   async listRewards() {
-    return demoRewards;
+    return [...demo.rewards].sort((a, b) => a.costBal - b.costBal);
+  },
+  async saveReward(_familyId, r) {
+    const title = r.title.trim();
+    if (!title || title.length > 60) throw new Error('E_BAD_TITLE');
+    if (!Number.isInteger(r.costBal) || r.costBal < 1 || r.costBal > 100000) throw new Error('E_BAD_AMOUNT');
+    const existing = r.id ? demo.rewards.find((x) => x.id === r.id) : undefined;
+    const id = existing?.id ?? `r${Date.now()}`;
+    if (existing) Object.assign(existing, { title, icon: r.icon, costBal: r.costBal });
+    else demo.rewards.push({ id, title, icon: r.icon, costBal: r.costBal });
+    notifyChange();
+    return id;
+  },
+  async archiveReward(id) {
+    demo.rewards = demo.rewards.filter((r) => r.id !== id);
+    notifyChange();
+  },
+  async listRedemptions() {
+    return [...demo.redemptions].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+  async requestReward(rewardId, memberId) {
+    const r = demo.rewards.find((x) => x.id === rewardId);
+    if (!r) throw new Error('E_NOT_FOUND');
+    const reserved = demo.redemptions
+      .filter((x) => x.memberId === memberId && x.status === 'requested')
+      .reduce((sum, x) => sum + x.costBal, 0);
+    if (demoBalance(memberId) - reserved < r.costBal) throw new Error('E_NOT_ENOUGH_BAL');
+    demo.redemptions.push({
+      id: `rd${Date.now()}`,
+      memberId,
+      rewardId,
+      title: r.title,
+      costBal: r.costBal,
+      status: 'requested',
+      createdAt: new Date().toISOString(),
+      decidedAt: null,
+    });
+    const m = demo.members.find((x) => x.id === memberId);
+    demoNotify('reward_requested', { title: r.title, bal: r.costBal, name: m?.displayName ?? '' }, null);
+    notifyChange();
+  },
+  async decideRedemption(id, approve) {
+    const r = demo.redemptions.find((x) => x.id === id);
+    if (!r || r.status !== 'requested') throw new Error('E_WRONG_STATE');
+    if (approve) {
+      if (demoBalance(r.memberId) < r.costBal) throw new Error('E_NOT_ENOUGH_BAL');
+      demoAddLedger({ memberId: r.memberId, kind: 'reward_redeem', balDelta: -r.costBal, note: r.title });
+    }
+    r.status = approve ? 'approved' : 'rejected';
+    r.decidedAt = new Date().toISOString();
+    notifyChange();
+  },
+  async cancelRedemption(id) {
+    const r = demo.redemptions.find((x) => x.id === id);
+    if (!r || r.status !== 'requested') throw new Error('E_WRONG_STATE');
+    r.status = 'cancelled';
+    r.decidedAt = new Date().toISOString();
+    notifyChange();
+  },
+  async giveBonus(memberId, bal, note) {
+    if (!Number.isInteger(bal) || bal === 0 || Math.abs(bal) > 1000) throw new Error('E_BAD_AMOUNT');
+    if (bal < 0 && demoBalance(memberId) + bal < 0) throw new Error('E_NOT_ENOUGH_BAL');
+    demoAddLedger({ memberId, kind: bal > 0 ? 'bonus' : 'adjustment', balDelta: bal, note: note?.trim() || null });
+    notifyChange();
+  },
+  async listGoals() {
+    return demo.goals.filter((g) => !demo.archived.has(g.memberId));
+  },
+  async setGoal(memberId, title, targetBal) {
+    const t = title.trim();
+    if (!t || t.length > 60) throw new Error('E_BAD_TITLE');
+    if (!Number.isInteger(targetBal) || targetBal < 1 || targetBal > 100000) throw new Error('E_BAD_AMOUNT');
+    demo.goals = demo.goals.filter((g) => g.memberId !== memberId);
+    demo.goals.push({ id: `g${Date.now()}`, memberId, title: t, targetBal, reachedAt: null });
+    demoCheckProgress(memberId);
+    notifyChange();
+  },
+  async removeGoal(id) {
+    demo.goals = demo.goals.filter((g) => g.id !== id);
+    notifyChange();
+  },
+  async memberStats() {
+    const weekAgo = Date.now() - 7 * 86_400_000;
+    return demo.members
+      .filter((m) => !demo.archived.has(m.id))
+      .map((m) => {
+        const done = demo.ledger.filter((e) => e.memberId === m.id && e.kind === 'task_reward');
+        const streak = demoStreak(m.id);
+        return {
+          memberId: m.id,
+          balance: demoBalance(m.id),
+          reserved: demo.redemptions
+            .filter((x) => x.memberId === m.id && x.status === 'requested')
+            .reduce((sum, x) => sum + x.costBal, 0),
+          tasksDone: done.length,
+          tasksWeek: done.filter((e) => new Date(e.createdAt).getTime() > weekAgo).length,
+          currentStreak: streak.current,
+          bestStreak: streak.best,
+        };
+      });
+  },
+  async listBadges() {
+    return demo.badges;
   },
   async createInvite() {
     return 'BAL-4821';
@@ -601,6 +769,9 @@ function makeSupabaseRepo(): Repo {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'ledger_entries', filter: `family_id=eq.${familyId}` }, notifyChangeSoon)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'family_members', filter: `family_id=eq.${familyId}` }, notifyChangeSoon)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `recipient_user_id=eq.${userId}` }, notifyChangeSoon)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'redemptions', filter: `family_id=eq.${familyId}` }, notifyChangeSoon)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'rewards', filter: `family_id=eq.${familyId}` }, notifyChangeSoon)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'goals', filter: `family_id=eq.${familyId}` }, notifyChangeSoon)
         .subscribe();
       return () => {
         db.removeChannel(channel);
@@ -675,8 +846,101 @@ function makeSupabaseRepo(): Repo {
       }));
     },
     async listRewards(familyId) {
-      const rows = must(await db.from('rewards').select('*').eq('family_id', familyId).eq('active', true));
+      const rows = must(
+        await db.from('rewards').select('*').eq('family_id', familyId).eq('active', true).order('cost_bal', { ascending: true }),
+      );
       return (rows as any[]).map((r) => ({ id: r.id, title: r.title, costBal: r.cost_bal, icon: r.icon }));
+    },
+    async saveReward(familyId, r) {
+      const id = must(
+        await db.rpc('save_reward', {
+          p_family_id: familyId,
+          p_reward_id: r.id ?? null,
+          p_title: r.title,
+          p_icon: r.icon,
+          p_cost: r.costBal,
+        }),
+      ) as string;
+      notifyChange();
+      return id;
+    },
+    async archiveReward(id) {
+      must(await db.rpc('archive_reward', { p_reward_id: id }));
+      notifyChange();
+    },
+    async listRedemptions(familyId) {
+      const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+      const rows = must(
+        await db
+          .from('redemptions')
+          .select('id, member_id, reward_id, title, cost_bal, status, created_at, decided_at')
+          .eq('family_id', familyId)
+          .or(`status.eq.requested,created_at.gte.${since}`)
+          .order('created_at', { ascending: false })
+          .limit(100),
+      );
+      return (rows as any[]).map((r) => ({
+        id: r.id,
+        memberId: r.member_id,
+        rewardId: r.reward_id,
+        title: r.title,
+        costBal: r.cost_bal,
+        status: r.status,
+        createdAt: r.created_at,
+        decidedAt: r.decided_at,
+      }));
+    },
+    async requestReward(rewardId, memberId) {
+      must(await db.rpc('request_reward', { p_reward_id: rewardId, p_member_id: memberId }));
+      notifyChange();
+    },
+    async decideRedemption(id, approve) {
+      must(await db.rpc('decide_redemption', { p_redemption_id: id, p_approve: approve }));
+      notifyChange();
+    },
+    async cancelRedemption(id) {
+      must(await db.rpc('cancel_redemption', { p_redemption_id: id }));
+      notifyChange();
+    },
+    async giveBonus(memberId, bal, note) {
+      must(await db.rpc('give_bonus', { p_member_id: memberId, p_bal: bal, p_note: note }));
+      notifyChange();
+    },
+    async listGoals(familyId) {
+      const rows = must(
+        await db.from('goals').select('id, member_id, title, target_bal, reached_at').eq('family_id', familyId).is('archived_at', null),
+      );
+      return (rows as any[]).map((g) => ({
+        id: g.id,
+        memberId: g.member_id,
+        title: g.title,
+        targetBal: g.target_bal,
+        reachedAt: g.reached_at,
+      }));
+    },
+    async setGoal(memberId, title, targetBal) {
+      must(await db.rpc('set_goal', { p_member_id: memberId, p_title: title, p_target: targetBal }));
+      notifyChange();
+    },
+    async removeGoal(id) {
+      must(await db.rpc('remove_goal', { p_goal_id: id }));
+      notifyChange();
+    },
+    async memberStats(familyId) {
+      const rows = must(await db.rpc('member_stats', { p_family_id: familyId }));
+      return (rows as any[]).map((r) => ({
+        memberId: r.member_id,
+        balance: r.balance,
+        reserved: r.reserved,
+        tasksDone: r.tasks_done,
+        tasksWeek: r.tasks_week,
+        currentStreak: r.current_streak,
+        bestStreak: r.best_streak,
+      }));
+    },
+    async listBadges(familyId) {
+      const rows = must(await db.from('member_badges').select('member_id, badge, earned_at').eq('family_id', familyId));
+      return (rows as any[]).map((b) => ({ memberId: b.member_id, badge: b.badge as BadgeId, earnedAt: b.earned_at }));
     },
     async createInvite(familyId) {
       return must(await db.rpc('create_invite', { p_family_id: familyId, p_role: 'parent' })) as string;

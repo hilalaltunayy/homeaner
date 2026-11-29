@@ -19,7 +19,7 @@ Telefonda denemek için `npx expo start` çalıştırıp QR kodu Expo Go ile oku
 |---|---|
 | `npm run typecheck` | TypeScript tip kontrolü |
 | `npm run test:unit` | Birim testleri (Vitest): çeviriler üç dilde eksiksiz mi, hata kodlarının karşılığı var mı, kaydırma kararı, cihaz kodu, Vız ağız şekilleri |
-| `npm run test:db` | Veritabanı testleri: şema gerçek bir Postgres motorunda (PGlite, Docker gerekmez) kurulur; aile izolasyonu, hile koruması, plan sınırları, PIN, çocuk cihazı, arşivleme, bildirimler, tekrarlayan görev, hatırlatma |
+| `npm run test:db` | Veritabanı testleri: şema gerçek bir Postgres motorunda (PGlite, Docker gerekmez) kurulur; aile izolasyonu, hile koruması, plan sınırları, PIN, çocuk cihazı, arşivleme, bildirimler, tekrarlayan görev, hatırlatma, ödül isteği ve onayı, hedef, seri, rozetler |
 | `npm run test:e2e` | Uçtan uca testler (Playwright): uygulama kurulu Chrome'da telefon ve masaüstü boyutunda açılır, insan gibi tıklanır. Demo modunda çalışır, gerçek veritabanına dokunmaz |
 | `npm test` | Tip kontrolü + birim + veritabanı testleri |
 | `npm run check:supabase` | Canlı Supabase bağlantısı ve güvenlik kontrolü |
@@ -65,6 +65,15 @@ Bir şey değiştirdiğinde ilgili testleri çalıştır; hepsi geçmeden Supaba
 - **Hatırlatma:** Son saate 1 saatten az kala görevi alan kişiye bir kez.
 - **Tekrarlayan görev (Aile+):** Her gün / hafta içi / seçilen günler + saat. Bir sefer kapanınca (onay, ceza, af, kimse almadı) bir sonraki kovanın saat diliminde otomatik gelir. Görev sayfasından durdurulur.
 - **Canlı güncelleme:** Bir kişi görev ekleyince / onaylayınca diğerlerinin ekranı kendiliğinden yenilenir (Supabase Realtime).
+
+## Kavanoz, ödüller, hedefler ve rozetler
+
+- **Kavanoz:** Her çocuğun balı, karşılığı, onay bekleyen isteklere ayrılan bal, bu haftaki görev sayısı ve serisi. Bal sadece defterdir; uygulama gerçek para tutmaz.
+- **Ödül mağazası:** Ebeveyn ödül ekler, düzenler, kaldırır (hazır fikirlerle). Çocuk balı yetiyorsa "İste" der; bal hemen ayrılır (aynı balla iki ödül istenemez), ebeveyn onaylayınca kavanozdan düşer. Reddedilen ya da geri çekilen istekte bal düşmez.
+- **Ekstra bal / düzeltme:** Ebeveyn bir çocuğa bal verebilir ya da düzeltme yapabilir; düzeltme bakiyeyi eksiye düşüremez.
+- **Birikim hedefi:** Kişi başına bir hedef. Bal hedefe ulaşınca hem çocuğa hem ebeveynlere bildirim gider.
+- **Seri:** Art arda en az bir görev yapılan günler (görevin yapıldığı gün, kovanın saat diliminde). Bugün henüz görev yoksa seri dünden devam eder.
+- **Rozetler:** 11 rozet (ilk görev, 10/50/100 görev, 3/7/30 gün seri, 100/500 bal birikim, ilk ödül, hedef). Kurallar veritabanında (`private.check_progress`) ve uygulamada (`src/lib/badges.ts`) aynıdır; birim testi ikisinin ayrışmasını engeller.
 
 ## Plan sınırları
 

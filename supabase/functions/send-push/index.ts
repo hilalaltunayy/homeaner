@@ -5,20 +5,24 @@ import { PUSH_TEXTS } from '../_shared/push-texts.ts';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
-function fill(template: string, params: Record<string, unknown>) {
-  return template.replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ''));
+function fill(template: string, params: Record<string, unknown>, texts: Record<string, string>) {
+  return template.replace(/\{(\w+)\}/g, (_, k) => {
+    const v = String(params?.[k] ?? '');
+    // Rozet adı da alıcının dilinde
+    return k === 'badge' ? (texts[`badge_${v}`] ?? v) : v;
+  });
 }
 
 export function buildMessage(row: { token: string; locale: string; kind: string; params: Record<string, unknown>; assignment_id: string | null }) {
   const texts = PUSH_TEXTS[row.locale] ?? PUSH_TEXTS.tr;
-  const title = fill(texts[`n_${row.kind}_title`] ?? '', row.params);
-  const body = fill(texts[`n_${row.kind}_body`] ?? '', row.params);
+  const title = fill(texts[`n_${row.kind}_title`] ?? '', row.params, texts);
+  const body = fill(texts[`n_${row.kind}_body`] ?? '', row.params, texts);
   return {
     to: row.token,
     title,
     body: body || undefined,
     sound: 'default',
-    data: { assignmentId: row.assignment_id },
+    data: { assignmentId: row.assignment_id, kind: row.kind },
   };
 }
 

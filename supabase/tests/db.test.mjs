@@ -529,6 +529,166 @@ await test('Telefon bildirimi: sadece cihazı kayıtlı kişiler kuyruğa girer,
   await expectError(as(U.mehmet, `select * from pending_pushes(10)`), 'permission denied');
 });
 
+// --- 4. adım: kavanoz, ödüller, hedefler, seri, rozetler --------------------------------------
+let zeynep, kerem, rewardTablet, rewardCandy;
+const notifs = (user, kind) => as(user, `select kind, params from notifications where kind = $1`, [kind]).then((r) => r.rows);
+
+await test('Kavanoz kurulumu: Zeynep eklenir ve tablet ona bağlanır', async () => {
+  zeynep = await val(as(U.ayse, `select add_member($1, 'Zeynep', 'child', 2016)`, [famA]));
+  const code = await val(as(U.ayse, `select create_device_code($1)`, [zeynep]));
+  await admin(`select redeem_device_code($1, $2)`, [code, U.tablet]);
+  const m = await one(admin(`select user_id from family_members where id = $1`, [zeynep]));
+  assert(m.user_id === U.tablet, 'tablet Zeynep\'e bağlanmalı');
+});
+
+await test('Ödül: ebeveyn ekler; çocuk, başka aile ve doğrudan yazma engellenir', async () => {
+  rewardTablet = await val(as(U.ayse, `select save_reward($1, null, '30 dk tablet', 'homework', 20)`, [famA]));
+  rewardCandy = await val(as(U.mehmet, `select save_reward($1, null, ' Dondurma ', 'cook', 5)`, [famA]));
+  const r = await one(admin(`select title, cost_bal from rewards where id = $1`, [rewardCandy]));
+  assert(r.title === 'Dondurma' && r.cost_bal === 5, 'başlık kırpılmalı');
+  await expectError(as(U.tablet, `select save_reward($1, null, 'Bedava', 'cook', 1)`, [famA]), 'E_NOT_PARENT');
+  await expectError(as(U.burak, `select save_reward($1, null, 'Sızma', 'cook', 1)`, [famA]), 'E_NOT_PARENT');
+  await expectError(as(U.ayse, `insert into rewards (family_id, title, cost_bal) values ($1, 'x', 1)`, [famA]), 'permission denied');
+  await expectError(as(U.ayse, `select save_reward($1, null, '   ', 'cook', 5)`, [famA]), 'E_BAD_TITLE');
+  await expectError(as(U.ayse, `select save_reward($1, null, 'Bedava', 'cook', 0)`, [famA]), 'E_BAD_AMOUNT');
+  await expectError(as(U.burak, `select save_reward($1, $2, 'Değiştir', 'cook', 1)`, [famB, rewardCandy]), 'E_NOT_FOUND');
+});
+
+await test('Ödül isteği: bal yetmezse istenemez (E_NOT_ENOUGH_BAL)', async () => {
+  await expectError(as(U.tablet, `select request_reward($1, $2)`, [rewardTablet, zeynep]), 'E_NOT_ENOUGH_BAL');
+});
+
+await test('Ekstra bal: ebeveyn verir, çocuğa bildirim gider; çocuk kendine veremez', async () => {
+  await as(U.ayse, `select give_bonus($1, 30, 'Doğum günü')`, [zeynep]);
+  assert((await val(admin(`select private.member_balance($1)`, [zeynep]))) === 30, 'bakiye 30 olmalı');
+  const n = await notifs(U.tablet, 'bonus_received');
+  assert(n.length === 1 && n[0].params.bal === 30, 'Zeynep\'e ekstra bal bildirimi gitmeli');
+  await expectError(as(U.tablet, `select give_bonus($1, 100, null)`, [zeynep]), 'E_NOT_PARENT');
+  await expectError(as(U.burak, `select give_bonus($1, 100, null)`, [zeynep]), 'E_NOT_PARENT');
+  await expectError(as(U.ayse, `select give_bonus($1, 0, null)`, [zeynep]), 'E_BAD_AMOUNT');
+  await expectError(as(U.ayse, `select give_bonus($1, 5000, null)`, [zeynep]), 'E_BAD_AMOUNT');
+  await expectError(as(U.ayse, `select give_bonus($1, -31, null)`, [zeynep]), 'E_NOT_ENOUGH_BAL');
+  await expectError(as(U.ayse, `select give_bonus($1, 10, null)`, [mehmetId]), 'E_NOT_ALLOWED');
+});
+
+let redemption;
+await test('Ödül isteği: çocuk ister, ebeveynlere bildirim gider, bal ayrılır', async () => {
+  redemption = await val(as(U.tablet, `select request_reward($1, $2)`, [rewardTablet, zeynep]));
+  const r = await one(admin(`select status, title, cost_bal from redemptions where id = $1`, [redemption]));
+  assert(r.status === 'requested' && r.title === '30 dk tablet' && r.cost_bal === 20, 'istek kaydı doğru olmalı');
+  assert((await notifs(U.ayse, 'reward_requested')).length === 1 && (await notifs(U.mehmet, 'reward_requested')).length === 1, 'iki ebeveyne de gitmeli');
+  // 30 bal var, 20'si ayrıldı: ikinci 20'lik istek yapılamaz
+  await expectError(as(U.tablet, `select request_reward($1, $2)`, [rewardTablet, zeynep]), 'E_NOT_ENOUGH_BAL');
+  // Bal henüz düşmedi
+  assert((await val(admin(`select private.member_balance($1)`, [zeynep]))) === 30, 'onaydan önce bal düşmemeli');
+});
+
+await test('Ödül isteği: başka aile göremez, başkası adına istenemez', async () => {
+  assert((await as(U.burak, `select id from redemptions`)).rows.length === 0, 'Burak istekleri görmemeli');
+  await expectError(as(U.burak, `select request_reward($1, $2)`, [rewardCandy, zeynep]), 'E_NOT_ALLOWED');
+  await expectError(as(U.tablet, `select request_reward($1, $2)`, [rewardCandy, ali]), 'E_NOT_ALLOWED');
+});
+
+await test('Ödül onayı: çocuk onaylayamaz; ebeveyn onaylayınca bal düşer, rozet gelir', async () => {
+  await expectError(as(U.tablet, `select decide_redemption($1, true)`, [redemption]), 'E_NOT_PARENT');
+  await expectError(as(U.burak, `select decide_redemption($1, true)`, [redemption]), 'E_NOT_PARENT');
+  await as(U.ayse, `select decide_redemption($1, true)`, [redemption]);
+  assert((await val(admin(`select private.member_balance($1)`, [zeynep]))) === 10, 'bal 10 olmalı');
+  const l = await one(admin(`select kind, bal_delta, ref_type from ledger_entries where ref_id = $1`, [redemption]));
+  assert(l.kind === 'reward_redeem' && l.bal_delta === -20 && l.ref_type === 'redemption', 'deftere harcama yazılmalı');
+  assert((await notifs(U.tablet, 'reward_approved')).length === 1, 'Zeynep\'e onay bildirimi gitmeli');
+  assert((await val(admin(`select count(*)::int from member_badges where member_id = $1 and badge = 'first_reward'`, [zeynep]))) === 1, 'ilk ödül rozeti');
+  await expectError(as(U.ayse, `select decide_redemption($1, true)`, [redemption]), 'E_WRONG_STATE');
+});
+
+await test('Ödül isteği: geri çekme ve reddetme bal düşürmez', async () => {
+  const r1 = await val(as(U.tablet, `select request_reward($1, $2)`, [rewardCandy, zeynep]));
+  await as(U.tablet, `select cancel_redemption($1)`, [r1]);
+  await expectError(as(U.ayse, `select decide_redemption($1, true)`, [r1]), 'E_WRONG_STATE');
+  const r2 = await val(as(U.tablet, `select request_reward($1, $2)`, [rewardCandy, zeynep]));
+  await as(U.mehmet, `select decide_redemption($1, false)`, [r2]);
+  assert((await val(admin(`select private.member_balance($1)`, [zeynep]))) === 10, 'bal değişmemeli');
+  assert((await notifs(U.tablet, 'reward_rejected')).length === 1, 'red bildirimi gitmeli');
+  await expectError(as(U.burak, `select cancel_redemption($1)`, [r2]), 'E_NOT_ALLOWED');
+});
+
+await test('Ödül kaldırma: mağazadan çıkar, istenemez', async () => {
+  await as(U.ayse, `select archive_reward($1)`, [rewardCandy]);
+  await expectError(as(U.tablet, `select request_reward($1, $2)`, [rewardCandy, zeynep]), 'E_NOT_FOUND');
+  await expectError(as(U.tablet, `select archive_reward($1)`, [rewardTablet]), 'E_NOT_PARENT');
+});
+
+await test('Hedef: çocuk kendi hedefini koyar, yenisi eskisinin yerini alır, başka aile koyamaz', async () => {
+  await as(U.tablet, `select set_goal($1, 'Kaykay', 200)`, [zeynep]);
+  await as(U.tablet, `select set_goal($1, 'Bisiklet', 50)`, [zeynep]);
+  const active = (await admin(`select title from goals where member_id = $1 and archived_at is null`, [zeynep])).rows;
+  assert(active.length === 1 && active[0].title === 'Bisiklet', 'tek aktif hedef olmalı');
+  await expectError(as(U.burak, `select set_goal($1, 'Sızma', 10)`, [zeynep]), 'E_NOT_ALLOWED');
+  await expectError(as(U.tablet, `select set_goal($1, 'Babamın hedefi', 10)`, [mehmetId]), 'E_NOT_ALLOWED');
+  await expectError(as(U.tablet, `insert into goals (family_id, member_id, title, target_bal) values ($1, $2, 'x', 1)`, [famA, zeynep]), 'permission denied');
+});
+
+await test('Hedef: bal hedefe ulaşınca işaretlenir, rozet ve bildirim gelir', async () => {
+  await as(U.ayse, `select give_bonus($1, 40, null)`, [zeynep]);
+  const g = await one(admin(`select reached_at from goals where member_id = $1 and archived_at is null`, [zeynep]));
+  assert(g.reached_at, 'hedef ulaşıldı olarak işaretlenmeli');
+  assert((await val(admin(`select count(*)::int from member_badges where member_id = $1 and badge = 'goal_reached'`, [zeynep]))) === 1, 'hedef rozeti');
+  assert((await notifs(U.mehmet, 'goal_reached')).length === 1 && (await notifs(U.tablet, 'goal_reached')).length === 1, 'çocuğa ve ebeveyne bildirim');
+});
+
+await test('Seri: art arda günler sayılır, bugün yapılmadıysa dünden devam eder, boşlukta sıfırlanır', async () => {
+  kerem = await val(as(U.ayse, `select add_member($1, 'Kerem', 'child', 2015)`, [famA]));
+  const dayAgo = (n) => `(date_trunc('day', now() at time zone 'Europe/Istanbul') - interval '${n} days' + interval '12 hours') at time zone 'Europe/Istanbul'`;
+  for (const n of [1, 2, 3, 5]) {
+    await admin(`insert into ledger_entries (family_id, member_id, kind, bal_delta, created_at) values ($1, $2, 'task_reward', 5, ${dayAgo(n)})`, [famA, kerem]);
+  }
+  let s = await one(as(U.ayse, `select current_streak, best_streak, tasks_done from member_stats($1) where member_id = $2`, [famA, kerem]));
+  assert(s.current_streak === 3 && s.best_streak === 3 && s.tasks_done === 4, `3 gün bekleniyordu: ${JSON.stringify(s)}`);
+  await admin(`insert into ledger_entries (family_id, member_id, kind, bal_delta, created_at) values ($1, $2, 'task_reward', 5, ${dayAgo(4)})`, [famA, kerem]);
+  s = await one(as(U.ayse, `select current_streak, best_streak from member_stats($1) where member_id = $2`, [famA, kerem]));
+  assert(s.current_streak === 5 && s.best_streak === 5, `boşluk dolunca 5 olmalı: ${JSON.stringify(s)}`);
+  // Aynı gün birden çok görev seriyi uzatmaz
+  await admin(`insert into ledger_entries (family_id, member_id, kind, bal_delta, created_at) values ($1, $2, 'task_reward', 5, ${dayAgo(1)})`, [famA, kerem]);
+  s = await one(as(U.ayse, `select current_streak from member_stats($1) where member_id = $2`, [famA, kerem]));
+  assert(s.current_streak === 5, 'aynı gün ikinci görev seriyi değiştirmemeli');
+  const badges = (await admin(`select badge from member_badges where member_id = $1 order by badge`, [kerem])).rows.map((r) => r.badge);
+  assert(badges.includes('first_task') && badges.includes('streak_3') && !badges.includes('streak_7'), `rozetler: ${badges}`);
+});
+
+await test('Seri: iki gün boşluk kalınca güncel seri sıfır, en iyi seri kalır', async () => {
+  const s = await one(as(U.ayse, `select current_streak, best_streak from member_stats($1) where member_id = $2`, [famA, ali]));
+  // Ali'nin görevleri bugün onaylandı: seri en az 1
+  assert(s.current_streak >= 1, `Ali bugün görev yaptı: ${JSON.stringify(s)}`);
+  const tz = await val(admin(`select timezone from families where id = $1`, [famA]));
+  assert(tz === 'Europe/Istanbul', 'varsayılan saat dilimi');
+  const dayAgo = (n) => `(date_trunc('day', now() at time zone 'Europe/Istanbul') - interval '${n} days' + interval '12 hours') at time zone 'Europe/Istanbul'`;
+  const lazy = await val(as(U.ayse, `select add_member($1, 'Can', 'child', 2013)`, [famA]));
+  for (const n of [2, 3]) {
+    await admin(`insert into ledger_entries (family_id, member_id, kind, bal_delta, created_at) values ($1, $2, 'task_reward', 5, ${dayAgo(n)})`, [famA, lazy]);
+  }
+  const l = await one(as(U.ayse, `select current_streak, best_streak from member_stats($1) where member_id = $2`, [famA, lazy]));
+  assert(l.current_streak === 0 && l.best_streak === 2, `sıfırlanmalı: ${JSON.stringify(l)}`);
+});
+
+await test('Rozetler ve özet: üyeler görür, başka aile göremez, kimse elle rozet yazamaz', async () => {
+  assert((await as(U.tablet, `select badge from member_badges`)).rows.length > 0, 'Zeynep kovanın rozetlerini görmeli');
+  assert((await as(U.burak, `select badge from member_badges`)).rows.length === 0, 'Burak göremez');
+  await expectError(as(U.tablet, `insert into member_badges (member_id, family_id, badge) values ($1, $2, 'tasks_100')`, [zeynep, famA]), 'permission denied');
+  await expectError(as(U.burak, `select * from member_stats($1)`, [famA]), 'E_NOT_ALLOWED');
+  const n = await notifs(U.tablet, 'badge_earned');
+  assert(n.some((x) => x.params.badge === 'first_reward'), 'rozet bildirimi Zeynep\'e gitmeli');
+});
+
+await test('Güvenlik: cihazı olmayan çocuğun PIN koduna başka aile ya da başka çocuk dokunamaz', async () => {
+  await expectError(as(U.burak, `select set_member_pin($1, '1234')`, [kerem]), 'E_NOT_ALLOWED');
+  await expectError(as(U.tablet, `select set_member_pin($1, '1234')`, [kerem]), 'E_NOT_ALLOWED');
+  await as(U.ayse, `select set_member_pin($1, '1234')`, [kerem]);
+});
+
+await test('Defter hâlâ değiştirilemez (ödül harcaması dahil)', async () => {
+  await expectError(admin(`update ledger_entries set bal_delta = 999 where ref_id = $1`, [redemption]), 'değiştirilemez');
+});
+
 // --- Rapor ----------------------------------------------------------------------------------
 const failed = results.filter((r) => !r.ok);
 for (const r of results) console.log(`${r.ok ? '✓' : '✗'} ${r.name}${r.ok ? '' : `\n    → ${r.err}`}`);

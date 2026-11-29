@@ -86,6 +86,10 @@ export const demoLedger: LedgerEntry[] = [
   { id: 'l2', memberId: 'm-ece', kind: 'task_reward', balDelta: 25, note: 'Geçen haftanın görevleri', createdAt: at(-6, 20) },
   { id: 'l3', memberId: 'm-ece', kind: 'task_reward', balDelta: 5, note: 'Çiçekleri sula', createdAt: at(-1, 19, 30) },
   { id: 'l4', memberId: 'm-ali', kind: 'reward_redeem', balDelta: -20, note: '30 dk ekstra tablet', createdAt: at(-3, 17) },
+  // Ali'nin 3 günlük serisi
+  { id: 'l5', memberId: 'm-ali', kind: 'task_reward', balDelta: 5, note: 'Çöpü çıkar', createdAt: at(-3, 19) },
+  { id: 'l6', memberId: 'm-ali', kind: 'task_reward', balDelta: 5, note: 'Sofrayı kur', createdAt: at(-2, 19) },
+  { id: 'l7', memberId: 'm-ali', kind: 'task_reward', balDelta: 15, note: 'Odanı topla', createdAt: at(-1, 20) },
 ];
 
 export const demoRewards: Reward[] = [

@@ -203,10 +203,27 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
         {label}
       </T>
       <TextInput
+        accessibilityLabel={label}
         placeholderTextColor={c.textMuted}
         style={[styles.input, textStyles.body, { color: c.text, backgroundColor: c.surface, borderColor: c.border }]}
         {...props}
       />
+    </View>
+  );
+}
+
+/** İlerleme çubuğu (hedef, rozet). `ratio` 0–1. */
+export function ProgressBar({ ratio, label, done }: { ratio: number; label?: string; done?: boolean }) {
+  const c = useTheme();
+  const pct = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: pct }}
+      style={[styles.progress, { backgroundColor: c.surfaceAlt }]}>
+      <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: done ? c.mint : c.honey }]} />
     </View>
   );
 }
@@ -282,5 +299,7 @@ const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center' },
   input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.lg, paddingVertical: 12, minHeight: 50 },
   empty: { alignItems: 'center', gap: Spacing.sm, paddingVertical: Spacing.xxl, paddingHorizontal: Spacing.lg },
+  progress: { height: 10, borderRadius: 5, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 5 },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
 });

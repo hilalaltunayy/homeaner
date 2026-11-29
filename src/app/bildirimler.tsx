@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -7,7 +7,7 @@ import { TopBar } from '@/components/top-bar';
 import { Button, Card, Empty, Row, Screen, T, type IconName } from '@/components/ui';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { notificationText, timeAgo } from '@/lib/notification-text';
+import { notificationTarget, notificationText, timeAgo } from '@/lib/notification-text';
 import { repo, useQuery } from '@/lib/repo';
 import type { NotificationKind } from '@/lib/types';
 import { useT } from '@/providers/prefs';
@@ -22,6 +22,12 @@ const ICONS: Record<NotificationKind, IconName> = {
   due_soon: 'time-outline',
   task_penalized: 'alert-circle-outline',
   member_joined: 'person-add-outline',
+  reward_requested: 'gift-outline',
+  reward_approved: 'gift-outline',
+  reward_rejected: 'close-circle-outline',
+  bonus_received: 'sparkles-outline',
+  badge_earned: 'ribbon-outline',
+  goal_reached: 'flag-outline',
 };
 
 export default function Bildirimler() {
@@ -54,7 +60,11 @@ export default function Bildirimler() {
             <Card
               key={n.id}
               tone={fresh ? 'soft' : 'surface'}
-              onPress={n.assignmentId ? () => router.push({ pathname: '/gorev/[id]', params: { id: n.assignmentId! } }) : undefined}>
+              onPress={
+                notificationTarget(n.kind, n.assignmentId) === '/bildirimler'
+                  ? undefined
+                  : () => router.push(notificationTarget(n.kind, n.assignmentId) as Href)
+              }>
               <Row gap={12} style={{ alignItems: 'flex-start' }}>
                 <View style={[styles.icon, { backgroundColor: fresh ? c.honey : c.surfaceAlt }]}>
                   <Ionicons name={ICONS[n.kind]} size={20} color={c.onHoney} />
