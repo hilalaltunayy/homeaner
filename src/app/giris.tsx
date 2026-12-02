@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { LegalLinks } from '@/components/legal-links';
 import { Button, Card, Chip, ErrorText, Field, Row, Screen, T } from '@/components/ui';
 import { Viz } from '@/components/viz';
 import { Radius, Spacing } from '@/constants/theme';
@@ -21,15 +22,17 @@ export default function Giris() {
   const c = useTheme();
   const { t, tError, lang } = useT();
   const prefs = usePrefs();
-  const { signIn, signUp, enterDemo } = useSession();
+  const { signIn, signUp, resetPassword, enterDemo } = useSession();
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
   async function submit() {
+    if (mode === 'up' && !consent) return setError(t('consentRequired'));
     setBusy(true);
     setError(null);
     setInfo(null);
@@ -39,6 +42,21 @@ export default function Giris() {
         await signUp(email.trim(), password);
         setInfo(t('signupDone'));
       }
+    } catch (e) {
+      setError(tError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function forgot() {
+    setError(null);
+    setInfo(null);
+    if (!email.trim()) return setError(t('forgotNeedEmail'));
+    setBusy(true);
+    try {
+      await resetPassword(email.trim());
+      setInfo(t('resetSent'));
     } catch (e) {
       setError(tError(e));
     } finally {
@@ -66,14 +84,29 @@ export default function Giris() {
           <T variant="heading">{mode === 'in' ? t('signIn') : t('signUp')}</T>
           <Field label={t('email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           <Field label={t('password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+          {mode === 'up' ? (
+            <Pressable
+              onPress={() => setConsent(!consent)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: consent }}
+              accessibilityLabel={t('consentLabel')}
+              testID="consent-check"
+              style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+              <Ionicons name={consent ? 'checkbox' : 'square-outline'} size={24} color={consent ? c.honeyDeep : c.textMuted} />
+              <T variant="caption" style={{ flex: 1 }}>
+                {t('consentLabel')}
+              </T>
+            </Pressable>
+          ) : null}
           <ErrorText message={error} />
           {info ? (
             <T variant="caption" color="mint">
               {info}
             </T>
           ) : null}
-          <Button label={mode === 'in' ? t('signIn') : t('signUp')} onPress={submit} loading={busy} disabled={!email || password.length < 6} />
+          <Button label={mode === 'in' ? t('signIn') : t('signUp')} onPress={submit} loading={busy} disabled={!email || password.length < 8 || (mode === 'up' && !consent)} />
           <Button variant="ghost" label={mode === 'in' ? t('toSignUp') : t('toSignIn')} onPress={() => setMode(mode === 'in' ? 'up' : 'in')} />
+          {mode === 'in' ? <Button variant="ghost" label={t('forgotPassword')} onPress={forgot} /> : null}
           <T variant="caption" color="textMuted">
             {t('socialLater')}
           </T>
@@ -90,6 +123,7 @@ export default function Giris() {
 
       {!isSupabaseConfigured ? <Button label={t('demoCta')} icon="arrow-forward" onPress={enterDemo} /> : null}
       <Button variant="secondary" label={t('childDeviceEntry')} icon="tablet-portrait-outline" onPress={() => router.push('/cocuk-cihazi')} />
+      <LegalLinks center />
     </Screen>
   );
 }

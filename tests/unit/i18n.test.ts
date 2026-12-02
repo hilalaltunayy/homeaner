@@ -11,7 +11,7 @@ const keys = Object.keys(dictionaries.tr) as StringKey[];
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 // Bilerek her dilde aynı kalan metinler (marka adları, kodlar, tek kelimelik ortak sözcükler)
-const SAME_EVERYWHERE = new Set<StringKey>(['cheer_bravo', 'appName', 'tab_viz', 'vizSays', 'memberName', 'avatarColor', 'profile', 'parentPin']);
+const SAME_EVERYWHERE = new Set<StringKey>(['cheer_bravo', 'report_spam', 'appName', 'tab_viz', 'vizSays', 'memberName', 'avatarColor', 'profile', 'parentPin']);
 
 describe('çeviriler', () => {
   it('üç dilde de aynı anahtarlar var ve hiçbiri boş değil', () => {

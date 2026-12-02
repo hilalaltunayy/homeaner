@@ -2,7 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import * as Linking from 'expo-linking';
+
 import { demoFamily, demoMembers } from '@/lib/demo-data';
+import { LEGAL_VERSION } from '@/lib/legal';
+import { initPurchases, resetPurchases } from '@/lib/purchases';
 import { listenNotificationTaps, registerForPush } from '@/lib/push';
 import { demoRedeemDeviceCode, onRepoChange, repo } from '@/lib/repo';
 import { usePrefs } from '@/providers/prefs';
@@ -28,6 +32,10 @@ type SessionValue = {
   isChildDevice: boolean;
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string): Promise<void>;
+  /** Şifre yenileme bağlantısını e-postaya gönderir. */
+  resetPassword(email: string): Promise<void>;
+  /** Hesabı ve (tek ebeveynse) kovanı kalıcı olarak siler. Sunucudaki delete-account fonksiyonunu çağırır. */
+  deleteAccount(): Promise<void>;
   enterDemo(): void;
   signOut(): Promise<void>;
   createFamily(name: string, myName: string): Promise<void>;
@@ -136,6 +144,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return repo.watch(familyId, userId);
   }, [familyId, userId]);
 
+  // Satın alma kütüphanesi: ebeveyn oturumu açılınca kovan kimliğiyle hazırlanır (çocuk cihazında ve demoda atlanır)
+  const purchaseFamilyId = !isDemo && family && me && isParentRole(me.role) ? family.id : null;
+  useEffect(() => {
+    if (purchaseFamilyId) initPurchases(purchaseFamilyId).catch(() => undefined);
+    else resetPurchases().catch(() => undefined);
+  }, [purchaseFamilyId]);
+
   // Telefon bildirimi izni ve dokununca ilgili göreve gitme (web'de ve demo'da atlanır)
   useEffect(() => {
     if (!familyId || !userId) return;
@@ -181,8 +196,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       async signUp(email, password) {
         if (!supabase) throw new Error('notConfigured');
-        const { error } = await supabase.auth.signUp({ email, password });
+        // Onay kaydı: hangi sürümü ne zaman kabul etti (kullanıcının kendi meta verisinde saklanır)
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { consent_version: LEGAL_VERSION, consent_at: new Date().toISOString() } },
+        });
         if (error) throw new Error(error.message);
+      },
+      async resetPassword(email) {
+        if (!supabase) throw new Error('notConfigured');
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: Linking.createURL('/sifre-yenile') });
+        if (error) throw new Error(error.message);
+      },
+      async deleteAccount() {
+        if (!supabase) throw new Error('notConfigured');
+        const { data, error } = await supabase.functions.invoke('delete-account', { body: {} });
+        if (error || !data?.ok) throw new Error('E_DELETE_FAILED');
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+        setFamily(null);
+        setMembers([]);
+        setMe(null);
       },
       enterDemo() {
         setIsDemo(true);

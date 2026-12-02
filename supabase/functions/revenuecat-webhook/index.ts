@@ -1,44 +1,38 @@
 // RevenueCat → Supabase: abonelik değişince kovanın Aile+ hakkını günceller.
-// Uygulamada satın almadan önce Purchases.logIn(family_id) çağrılır; böylece app_user_id = family_id olur
+// Uygulamada Purchases.configure({ appUserID: family_id }) çağrılır; böylece app_user_id = family_id olur
 // ve tek bir ebeveynin aboneliği bütün kovanı kapsar.
+// RevenueCat panelinde: Integrations > Webhooks > Authorization header = "Bearer <REVENUECAT_WEBHOOK_SECRET>".
 import { adminClient, json } from '../_shared/clients.ts';
-
-const ACTIVE = new Set(['INITIAL_PURCHASE', 'RENEWAL', 'PRODUCT_CHANGE', 'UNCANCELLATION', 'NON_RENEWING_PURCHASE', 'SUBSCRIPTION_EXTENDED']);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { mapRevenueCatEvent, safeEqual } from '../_shared/revenuecat.ts';
 
 Deno.serve(async (req) => {
   const secret = Deno.env.get('REVENUECAT_WEBHOOK_SECRET');
-  if (!secret || req.headers.get('Authorization') !== `Bearer ${secret}`) {
-    return json({ error: 'Yetkisiz' }, 401);
+  const sent = req.headers.get('Authorization') ?? '';
+  if (!secret || !safeEqual(sent, `Bearer ${secret}`)) return json({ error: 'Yetkisiz' }, 401);
+
+  const body = await req.json().catch(() => null);
+  const m = mapRevenueCatEvent(body?.event);
+  if ('ignored' in m) return json({ ignored: m.ignored });
+
+  const admin = adminClient();
+  // Sırası bozuk gelen eski olay, yeni durumu ezmesin
+  if (m.eventAt) {
+    const { data: cur } = await admin.from('entitlements').select('updated_at').eq('family_id', m.familyId).eq('product', 'aile_plus').maybeSingle();
+    if (cur && new Date(cur.updated_at) > new Date(m.eventAt)) return json({ ignored: 'eski olay' });
   }
 
-  const { event } = await req.json();
-  const familyId: string | undefined = event?.app_user_id;
-  if (!familyId || !UUID.test(familyId)) return json({ ignored: 'app_user_id kovan kimliği değil' });
-
-  let status: 'active' | 'expired' | 'billing_issue' | null = null;
-  let willRenew = true;
-  if (ACTIVE.has(event.type)) status = 'active';
-  else if (event.type === 'CANCELLATION') {
-    status = 'active'; // süre bitene kadar hak devam eder
-    willRenew = false;
-  } else if (event.type === 'EXPIRATION') status = 'expired';
-  else if (event.type === 'BILLING_ISSUE') status = 'billing_issue';
-  if (!status) return json({ ignored: event.type });
-
-  const { error } = await adminClient()
-    .from('entitlements')
-    .upsert({
-      family_id: familyId,
-      product: 'aile_plus',
-      status,
-      will_renew: willRenew,
-      // Deneme süresindeki ailelerin AI hakkı daha sınırlı (ai-gateway LIMITS.trial)
-      is_trial: event.period_type === 'TRIAL',
-      expires_at: event.expiration_at_ms ? new Date(event.expiration_at_ms).toISOString() : null,
-      source: `revenuecat:${event.store ?? 'unknown'}`,
-      updated_at: new Date().toISOString(),
-    });
+  const { error } = await admin.from('entitlements').upsert({
+    family_id: m.familyId,
+    product: 'aile_plus',
+    status: m.status,
+    will_renew: m.willRenew,
+    is_trial: m.isTrial,
+    expires_at: m.expiresAt,
+    source: m.source,
+    updated_at: m.eventAt ?? new Date().toISOString(), // olay zamanı: sıra karşılaştırması için
+  });
+  // Silinmiş kovan: yeniden denemenin anlamı yok
+  if (error?.code === '23503') return json({ ignored: 'kovan yok' });
   if (error) return json({ error: error.message }, 500);
   return json({ ok: true });
 });

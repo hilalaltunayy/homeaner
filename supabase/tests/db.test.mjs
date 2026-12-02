@@ -17,7 +17,7 @@ create role authenticated nologin;
 create role service_role nologin bypassrls;
 
 create schema auth;
-create table auth.users (id uuid primary key, email text);
+create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb not null default '{}'::jsonb);
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create function auth.role() returns text language sql stable as $$
@@ -893,6 +893,19 @@ await test('Lig: ilk 10 + kendi sıran; yalnızca takma ad ve puan', async () =>
   await admin(`select refresh_social_scores()`);
 });
 
+await test('Takma ad bildirme: yalnızca ebeveyn bildirir, aynı kişiyi iki kez saymaz, raporu kimse göremez', async () => {
+  await as(S.cem, `select report_alias($1, 'petek 3', 'inappropriate')`, [famC]);
+  await as(S.cem, `select report_alias($1, 'Petek 3', 'spam')`, [famC]);
+  assert((await val(admin(`select count(*)::int from social_reports where reported_alias = 'Petek 3'`))) === 1, 'tek rapor sayılmalı');
+  await expectError(as(S.kid, `select report_alias($1, 'Petek 4', 'spam')`, [famC]), 'E_NOT_PARENT');
+  await expectError(as(S.cem, `select report_alias($1, 'Yok Böyle Biri', 'spam')`, [famC]), 'E_NOT_FOUND');
+  await expectError(as(S.cem, `select report_alias($1, 'Çalışkan Arılar', 'spam')`, [famC]), 'E_NOT_ALLOWED');
+  await expectError(as(S.cem, `select report_alias($1, 'Petek 5', 'kufur')`, [famC]), 'check constraint');
+  let visible = 0;
+  try { visible = (await as(S.cem, `select * from social_reports`)).rows.length; } catch { visible = 0; }
+  assert(visible === 0, 'kullanıcı raporları göremez');
+});
+
 await test('Sosyal alanı kapatmak: dostluk, kod, takma ad ve lig kaydı silinir', async () => {
   await expectError(as(S.kid, `select disable_social($1)`, [famC]), 'E_NOT_PARENT');
   await as(S.cem, `select disable_social($1)`, [famC]);
@@ -1091,6 +1104,54 @@ await test('Demo aileler: aile özellikleri verisiyle üretilir ve doğrulama yi
   assert(r.failures.length === 0, JSON.stringify(r.failures.slice(0, 3)));
   await admin(`select purge_sandbox()`);
   assert((await val(admin(`select count(*)::int from family_dreams d join families f on f.id = d.family_id where f.sandbox`))) === 0, 'temizlenmeli');
+});
+
+
+// --- Hesabı silme (App Store zorunluluğu) ----------------------------------------------------
+const D = {
+  sole: '00000000-0000-0000-0000-0000000000e1',
+  dev: '00000000-0000-0000-0000-0000000000e2',
+  p1: '00000000-0000-0000-0000-0000000000e3',
+  p2: '00000000-0000-0000-0000-0000000000e4',
+};
+for (const [n, id] of Object.entries(D)) {
+  await db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)', [id, `${n}@test.local`, n === 'dev' ? '{"kind":"child_device"}' : '{}']);
+}
+
+await test('Hesap silme: tek ebeveyn silince kovan, defter, fotoğraf ve çocuk cihaz hesabı gider; başka kovana dokunulmaz', async () => {
+  const fam = await val(as(D.sole, `select create_family('Silinecek Kovan', 'Sena')`));
+  const kid = await val(admin(`insert into family_members (family_id, user_id, display_name, role) values ($1, $2, 'Can', 'child') returning id`, [fam, D.dev]));
+  await as(D.sole, `select give_bonus($1, 25, 'deneme')`, [kid]);
+  await admin(`insert into storage.objects (bucket_id, name) values ('proofs', $1)`, [`${fam}/x/y.jpg`]);
+  const pre = await val(as(D.sole, `select my_deletion_preview()`));
+  assert(pre.sole_families === 1 && pre.families === 1, 'önizleme: tek ebeveyn');
+  await expectError(as(U.ayse, `select delete_account_data($1)`, [D.sole]), 'permission denied');
+  const r = await val(admin(`select delete_account_data($1)`, [D.sole]));
+  assert(r.families_deleted.length === 1 && r.families_deleted[0] === fam, 'kovan silinmeli');
+  assert(r.child_users.length === 1 && r.child_users[0] === D.dev, 'çocuk cihaz hesabı silinecekler arasında olmalı');
+  assert(r.proof_paths.length === 1, 'fotoğraf yolu dönmeli');
+  assert((await val(admin(`select count(*)::int from families where id = $1`, [fam]))) === 0, 'kovan kalmamalı');
+  assert((await val(admin(`select count(*)::int from ledger_entries where family_id = $1`, [fam]))) === 0, 'defter kayıtları kalmamalı');
+  assert((await val(admin(`select count(*)::int from families where id = $1`, [famB]))) === 1, 'başka kovana dokunulmamalı');
+  await expectError(admin(`delete from ledger_entries where family_id = $1`, [famA]));
+});
+
+await test('Hesap silme: başka ebeveyn varsa kovan sürer, ayrılan anonimleşir, sahiplik devredilir, geçmiş korunur', async () => {
+  const fam = await val(as(D.p1, `select create_family('Ortak Kovan', 'Pınar')`));
+  await admin(`insert into entitlements (family_id, status) values ($1, 'active')`, [fam]);
+  await as(D.p2, `select join_family($1, 'Pelin')`, [await val(as(D.p1, `select create_invite($1, 'parent')`, [fam]))]);
+  const kid = await val(as(D.p1, `select add_member($1, 'Kıvanç', 'child', 2018, '#FFC531')`, [fam]));
+  await as(D.p1, `select give_bonus($1, 10, 'x')`, [kid]);
+  assert((await val(as(D.p1, `select my_deletion_preview()`))).sole_families === 0, 'önizleme: tek ebeveyn değil');
+  const r = await val(admin(`select delete_account_data($1)`, [D.p1]));
+  assert(r.families_kept.length === 1 && r.families_deleted.length === 0, 'kovan kalmalı');
+  assert((await one(admin(`select owner_id from families where id = $1`, [fam]))).owner_id === D.p2, 'sahiplik Pelin devralmalı');
+  assert((await val(admin(`select role::text from family_members where family_id = $1 and user_id = $2`, [fam, D.p2]))) === 'owner', 'Pelin sahip olmalı');
+  const left = await one(admin(`select display_name, user_id, archived_at from family_members where family_id = $1 and display_name = 'Eski üye'`, [fam]));
+  assert(left && left.user_id === null && left.archived_at, 'ayrılan kişi anonimleşmeli');
+  assert((await val(admin(`select count(*)::int from ledger_entries where family_id = $1`, [fam]))) === 1, 'geçmiş defter korunmalı');
+  const r2 = await val(admin(`select delete_account_data($1)`, [D.p2]));
+  assert(r2.families_deleted.length === 1, 'son ebeveyn de silince kovan gitmeli');
 });
 
 // --- Rapor ----------------------------------------------------------------------------------

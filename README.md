@@ -146,3 +146,14 @@ Arayüz Türkçe, İngilizce ve Almanca (`src/i18n/strings.ts`). Yeni metin önc
 - `ledger_entries` değiştirilemez bir defterdir; bakiye hareketlerin toplamıdır.
 - Uygulama gerçek para tutmaz. Kavanoz, ebeveynin verdiği parayı izleyen bir defterdir.
 - Vız (yapay zekâ) öneri yapar; bal vermek ya da almak her zaman ebeveynin kararıdır.
+
+## Yayın (App Store)
+
+Her şeyin sırayla yapılacakları ve kimin yapacağı: [docs/yayin-rehberi.md](docs/yayin-rehberi.md). İlerlemeyi görmek için `npm run check:launch`.
+
+- **Yasal belgeler:** metinler `src/legal/content.json` (gizlilik, şartlar, KVKK, çocuk gizliliği; TR/EN/DE). Uygulama içinde `/yasal/<belge>`, mağaza için `npm run gen:legal-site` ile `site/` klasörü üretilir.
+- **Hesabı silme:** Profil > Hesabımı sil → `delete-account` fonksiyonu → `delete_account_data` (tek ebeveynse kovan da silinir; başka ebeveyn varsa kovan sürer, ayrılan "Eski üye" olur).
+- **Ödeme:** RevenueCat (`src/lib/purchases.ts`, `src/app/aile-plus.tsx`). Abonelik durumunun kaynağı sunucudur: RevenueCat → `revenuecat-webhook` → `entitlements`. appUserID = kovan kimliği.
+- **Bildirme:** ligdeki takma ad "Bildir" ile `social_reports` tablosuna yazılır; yalnızca yönetici okur.
+- **Hata izleme:** `EXPO_PUBLIC_SENTRY_DSN` varsa açılır; kişisel veri göndermez (`src/lib/monitoring.ts`).
+- **Derleme:** `eas.json` (development, preview, production). Sentry kaynak haritası eklentisi yalnızca `SENTRY_AUTH_TOKEN` verilince eklenir (`app.config.js`).

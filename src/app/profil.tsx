@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Switch, View } from 'react-native';
 
+import { LegalLinks } from '@/components/legal-links';
 import { TopBar } from '@/components/top-bar';
 import { Avatar, Button, Card, Chip, Pill, Row, Screen, T } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
@@ -66,9 +67,7 @@ export default function Profil() {
             </T>
           </Row>
           <T style={{ color: c.onHoney }}>{t('plusBody')}</T>
-          <T variant="caption" style={{ color: c.onHoney }}>
-            {t('plusLater')}
-          </T>
+          <Button variant="secondary" label={t('plusCta')} icon="arrow-forward" onPress={() => router.push('/aile-plus')} />
         </Card>
       ) : null}
 
@@ -167,6 +166,11 @@ export default function Profil() {
       {parentView ? (
         <Button variant="secondary" label={isDemo ? t('exitDemo') : t('signOut')} icon="log-out-outline" onPress={signOut} />
       ) : null}
+      {parentView && !isChildDevice ? <Button variant="danger" label={t('deleteAccount')} icon="trash-outline" onPress={() => router.push('/hesap-sil')} /> : null}
+      <T variant="label" color="textMuted">
+        {t('legalHeading')}
+      </T>
+      <LegalLinks />
     </Screen>
   );
 }

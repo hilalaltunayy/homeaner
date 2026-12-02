@@ -223,6 +223,9 @@ export type SocialEvent = {
 };
 
 /** Adil Paylaşım Karnesi: haftalık emek (görev başı 15 dk + görünmeyen iş) */
+/** Kovanın Aile+ aboneliği (RevenueCat webhook'u entitlements tablosuna yazar). */
+export type Entitlement = { active: boolean; expiresAt: string | null; willRenew: boolean; isTrial: boolean };
+
 export type FairShare = {
   weekStart: string;
   totalMinutes: number;

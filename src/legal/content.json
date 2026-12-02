@@ -1,0 +1,241 @@
+{
+  "version": "2026-12-02",
+  "docs": {
+    "privacy": {
+      "tr": {
+        "title": "Gizlilik Politikası",
+        "sections": [
+          { "h": "Kısaca", "p": ["Homeaner, ailelerin ev işlerini birlikte yönetmesi için yapılmış bir uygulamadır. Reklam göstermeyiz, verinizi satmayız ve sizi başka uygulamalarda takip etmeyiz. Bu sayfa hangi veriyi neden topladığımızı anlatır."] },
+          { "h": "Veri sorumlusu", "p": ["{controller}. İletişim: {email}"] },
+          { "h": "Hangi verileri topluyoruz", "p": [
+            "Hesap: e-posta adresiniz ve şifreniz (şifre yalnızca şifrelenmiş olarak saklanır).",
+            "Kovan (aile) bilgisi: kovan adı, üyelerin görünen adları, rolleri (ebeveyn, genç, çocuk) ve isteğe bağlı doğum yılları.",
+            "Kullanım: görevler, onaylar, kavanoz (bal) hareketleri, ödüller, hedefler, rozetler, aile özellikleri (adil paylaşım, hayal, ev bakımı, iyilik, beceri).",
+            "Fotoğraf: görev kanıtı olarak çektiğiniz ya da seçtiğiniz fotoğraflar. Ebeveyn karar verdikten 7 gün sonra, karar verilmezse 14 gün sonra otomatik silinir.",
+            "Cihaz: bildirim göndermek için bildirim anahtarı ve dil tercihi.",
+            "Satın alma: abonelik durumunuz. Kart bilginizi biz görmeyiz; ödemeyi Apple ya da Google alır.",
+            "Hata raporu: uygulama çökerse teknik bilgi (cihaz modeli, hata kaydı). Bu raporlar kişisel bilgi içermez."
+          ] },
+          { "h": "Neden kullanıyoruz", "p": ["Uygulamayı çalıştırmak, kovan üyelerinin birbirinin görevlerini görmesini sağlamak, bildirim göndermek, aboneliği yönetmek ve hataları düzeltmek için. Hukuki dayanak: sözleşmenin kurulması ve ifası, meşru menfaat ve gerektiğinde açık rızanız."] },
+          { "h": "Kimlerle paylaşıyoruz", "p": [
+            "Supabase (veritabanı ve dosya depolama, Frankfurt/AB).",
+            "RevenueCat ve Apple/Google (abonelik ve ödeme).",
+            "Expo (bildirim iletimi).",
+            "Sentry (hata raporu).",
+            "Anthropic (yalnızca Vız fotoğraf kontrolü açıksa: kanıt fotoğrafı ve görev adı yorumlanmak üzere gönderilir; Anthropic bu veriyi model eğitiminde kullanmaz).",
+            "Yasal zorunluluk dışında verinizi üçüncü kişilere vermeyiz."
+          ] },
+          { "h": "Yurt dışına aktarım", "p": ["Bazı hizmet sağlayıcılarımız AB dışında (ör. ABD) olabilir. Bu durumda aktarım, standart sözleşme maddeleri gibi yasal güvencelerle yapılır."] },
+          { "h": "Ne kadar saklıyoruz", "p": ["Hesabınız açık kaldığı sürece. Hesabı sildiğinizde verileriniz hemen silinir; yedeklerden en geç 30 gün içinde kalkar."] },
+          { "h": "Haklarınız", "p": ["Verinize erişme, düzeltme, silme, itiraz etme ve verinizin kopyasını isteme hakkınız var. Hesabınızı Profil > Hesabımı sil ile uygulamadan silebilirsiniz. Diğer talepler için {email} adresine yazın. Şikayet hakkınız da saklıdır (Türkiye'de KVKK Kurulu, AB'de bulunduğunuz ülkenin veri koruma kurumu)."] },
+          { "h": "Çocuklar", "p": ["Çocuk hesapları yalnızca ebeveyn tarafından açılır. Ayrıntı için Çocuk Gizliliği sayfasına bakın."] },
+          { "h": "Değişiklikler", "p": ["Bu metni güncellersek uygulamada duyururuz. Yürürlük tarihi sayfanın üstündeki sürümdür."] }
+        ]
+      },
+      "en": {
+        "title": "Privacy Policy",
+        "sections": [
+          { "h": "In short", "p": ["Homeaner helps families share household chores. We show no ads, never sell your data and do not track you across other apps. This page explains what we collect and why."] },
+          { "h": "Data controller", "p": ["{controller}. Contact: {email}"] },
+          { "h": "What we collect", "p": [
+            "Account: your email address and password (the password is stored only in hashed form).",
+            "Hive (family): hive name, members' display names, roles (parent, teen, child) and optional birth years.",
+            "Usage: tasks, approvals, jar (honey) entries, rewards, goals, badges and family features (fair share, dream, home health, kindness, skills).",
+            "Photos: pictures you take or pick as task proof. They are deleted automatically 7 days after a parent decides, or 14 days if no decision is made.",
+            "Device: a notification token and your language.",
+            "Purchases: your subscription status. We never see your card; Apple or Google handles payment.",
+            "Crash reports: technical information if the app crashes (device model, error log). These reports contain no personal information."
+          ] },
+          { "h": "Why we use it", "p": ["To run the app, let hive members see each other's tasks, send notifications, manage subscriptions and fix bugs. Legal bases: performing our contract with you, legitimate interests and, where needed, your consent."] },
+          { "h": "Who we share it with", "p": [
+            "Supabase (database and file storage, Frankfurt/EU).",
+            "RevenueCat and Apple/Google (subscriptions and payment).",
+            "Expo (notification delivery).",
+            "Sentry (crash reports).",
+            "Anthropic (only if the Vız photo check is on: the proof photo and task title are sent to be reviewed; Anthropic does not train models on this data).",
+            "We do not give your data to anyone else unless the law requires it."
+          ] },
+          { "h": "Transfers abroad", "p": ["Some providers may be outside the EU (for example in the US). Transfers are protected by safeguards such as standard contractual clauses."] },
+          { "h": "How long we keep it", "p": ["While your account is open. When you delete your account your data is erased immediately and disappears from backups within 30 days."] },
+          { "h": "Your rights", "p": ["You can access, correct, delete, object to and get a copy of your data. Delete your account in the app under Profile > Delete my account. For other requests write to {email}. You may also complain to your data protection authority."] },
+          { "h": "Children", "p": ["Child accounts are created only by a parent. See the Children's Privacy page for details."] },
+          { "h": "Changes", "p": ["If we update this text we will tell you in the app. The effective date is the version shown at the top of the page."] }
+        ]
+      },
+      "de": {
+        "title": "Datenschutzerklärung",
+        "sections": [
+          { "h": "Kurz gesagt", "p": ["Homeaner hilft Familien, Haushaltsaufgaben gemeinsam zu organisieren. Wir zeigen keine Werbung, verkaufen keine Daten und verfolgen Sie nicht in anderen Apps. Diese Seite erklärt, was wir erheben und warum."] },
+          { "h": "Verantwortlicher", "p": ["{controller}. Kontakt: {email}"] },
+          { "h": "Welche Daten wir erheben", "p": [
+            "Konto: Ihre E-Mail-Adresse und Ihr Passwort (das Passwort wird nur verschlüsselt gespeichert).",
+            "Stock (Familie): Name des Stocks, Anzeigenamen der Mitglieder, Rollen (Elternteil, Jugendlicher, Kind) und optional Geburtsjahre.",
+            "Nutzung: Aufgaben, Freigaben, Honigglas-Buchungen, Belohnungen, Ziele, Abzeichen und Familienfunktionen (faire Verteilung, Traum, Hausgesundheit, Freundlichkeit, Fähigkeiten).",
+            "Fotos: Bilder, die Sie als Aufgabennachweis aufnehmen oder auswählen. Sie werden 7 Tage nach der Entscheidung eines Elternteils automatisch gelöscht, ohne Entscheidung nach 14 Tagen.",
+            "Gerät: ein Benachrichtigungs-Token und Ihre Sprache.",
+            "Käufe: Ihr Abostatus. Ihre Karte sehen wir nie; die Zahlung übernimmt Apple oder Google.",
+            "Absturzberichte: technische Angaben bei einem Absturz (Gerätemodell, Fehlerprotokoll). Diese Berichte enthalten keine personenbezogenen Daten."
+          ] },
+          { "h": "Wozu wir sie nutzen", "p": ["Um die App zu betreiben, Mitgliedern die Aufgaben der anderen anzuzeigen, Benachrichtigungen zu senden, Abos zu verwalten und Fehler zu beheben. Rechtsgrundlagen: Vertragserfüllung, berechtigtes Interesse und, wo nötig, Ihre Einwilligung."] },
+          { "h": "Mit wem wir sie teilen", "p": [
+            "Supabase (Datenbank und Dateispeicher, Frankfurt/EU).",
+            "RevenueCat und Apple/Google (Abos und Zahlung).",
+            "Expo (Zustellung von Benachrichtigungen).",
+            "Sentry (Absturzberichte).",
+            "Anthropic (nur wenn die Vız-Fotoprüfung aktiv ist: Nachweisfoto und Aufgabentitel werden zur Bewertung gesendet; Anthropic trainiert damit keine Modelle).",
+            "Andere erhalten Ihre Daten nur, wenn das Gesetz es verlangt."
+          ] },
+          { "h": "Übermittlung ins Ausland", "p": ["Einige Dienstleister können außerhalb der EU sitzen (z. B. USA). Die Übermittlung ist durch Garantien wie Standardvertragsklauseln abgesichert."] },
+          { "h": "Speicherdauer", "p": ["Solange Ihr Konto besteht. Wenn Sie es löschen, werden Ihre Daten sofort gelöscht und verschwinden innerhalb von 30 Tagen aus Backups."] },
+          { "h": "Ihre Rechte", "p": ["Sie können Auskunft, Berichtigung, Löschung, Widerspruch und eine Kopie Ihrer Daten verlangen. Das Konto löschen Sie in der App unter Profil > Konto löschen. Für andere Anliegen schreiben Sie an {email}. Sie können sich auch bei Ihrer Datenschutzbehörde beschweren."] },
+          { "h": "Kinder", "p": ["Kinderkonten legt nur ein Elternteil an. Details finden Sie auf der Seite Datenschutz für Kinder."] },
+          { "h": "Änderungen", "p": ["Wenn wir diesen Text ändern, sagen wir es Ihnen in der App. Maßgeblich ist die oben angezeigte Version."] }
+        ]
+      }
+    },
+    "terms": {
+      "tr": {
+        "title": "Kullanım Şartları",
+        "sections": [
+          { "h": "Kabul", "p": ["Homeaner'i kullanarak bu şartları kabul edersiniz. Uygulamayı yalnızca 18 yaşından büyük kişiler hesap olarak açabilir; çocuklar ebeveynlerinin açtığı kovan içinde kullanır."] },
+          { "h": "Hizmet", "p": ["Homeaner, aile içi görev ve emek takibi aracıdır. Bal, uygulama içi bir puandır; gerçek para değildir, paraya çevrilemez ve devredilemez. Aile isterse kendi aralarında bala karşılık ödül verebilir; bu tamamen ailenin kararıdır."] },
+          { "h": "Hesap sorumluluğu", "p": ["Hesabınızın ve şifrenizin güvenliği sizden sorumludur. Çocuğunuza ait bilgileri ve kanıt fotoğraflarını yalnızca uygun içerikle paylaşın."] },
+          { "h": "Kurallar", "p": ["Sahte onay, başkasının fotoğrafını kullanma, aldatıcı davranış, taciz ve yasa dışı içerik yasaktır. Sosyal alanda takma adlara kişisel bilgi (telefon, adres, e-posta) yazılmaz. Kurallara uymayan hesaplar sosyal özelliklerden çıkarılabilir ya da kapatılabilir."] },
+          { "h": "Aile+ aboneliği", "p": [
+            "Aile+ otomatik yenilenen bir aboneliktir. Ödeme, onayınızda Apple Kimliği (iOS) veya Google Play hesabınızdan alınır.",
+            "Abonelik, dönem bitiminden en az 24 saat önce iptal edilmezse aynı süre için kendiliğinden yenilenir. Yönetmek ve iptal etmek için cihazınızın Abonelikler ayarlarına gidin.",
+            "Ücretsiz deneme sunulursa, süre bitmeden iptal etmezseniz ücretlendirilirsiniz.",
+            "Fiyatlar ülkenize göre değişir ve satın alma ekranında gösterilir. İade talepleri Apple ya da Google tarafından yönetilir.",
+            "Abonelik kovan seviyesindedir: bir ebeveynin aboneliği kovandaki herkes için geçerlidir."
+          ] },
+          { "h": "Yapay zekâ (Vız)", "p": ["Vız, fotoğrafın görevi gösterip göstermediğine dair bir not yazar. Hata yapabilir; son karar her zaman ebeveyne aittir."] },
+          { "h": "Sorumluluğun sınırı", "p": ["Hizmet olduğu gibi sunulur. Yasaların izin verdiği ölçüde, kesintilerden ve dolaylı zararlardan sorumlu değiliz. Zorunlu tüketici hakları saklıdır."] },
+          { "h": "Hesabı kapatma", "p": ["Hesabınızı istediğiniz zaman Profil > Hesabımı sil ile silebilirsiniz. Aktif aboneliğiniz varsa mağazadan ayrıca iptal etmeniz gerekir."] },
+          { "h": "İletişim", "p": ["{controller} · {email}"] }
+        ]
+      },
+      "en": {
+        "title": "Terms of Use",
+        "sections": [
+          { "h": "Acceptance", "p": ["By using Homeaner you accept these terms. Only people over 18 may open an account; children use the app inside a hive opened by their parents."] },
+          { "h": "The service", "p": ["Homeaner is a tool for tracking chores and effort within a family. Honey is an in-app point, not real money: it cannot be cashed out or transferred. Families may agree on rewards among themselves; that is entirely their own decision."] },
+          { "h": "Account responsibility", "p": ["You are responsible for the security of your account and password. Share only appropriate content, including proof photos."] },
+          { "h": "Rules", "p": ["Fake approvals, using someone else's photo, deceptive behaviour, harassment and illegal content are prohibited. Do not put personal details (phone, address, email) in social aliases. Accounts that break the rules may be removed from social features or closed."] },
+          { "h": "Family+ subscription", "p": [
+            "Family+ is an auto-renewing subscription. Payment is charged to your Apple ID (iOS) or Google Play account when you confirm.",
+            "It renews for the same period unless cancelled at least 24 hours before the period ends. Manage or cancel it in your device's Subscriptions settings.",
+            "If a free trial is offered, you are charged when it ends unless you cancel first.",
+            "Prices vary by country and are shown on the purchase screen. Refunds are handled by Apple or Google.",
+            "The subscription covers the whole hive: one parent's subscription applies to everyone in the hive."
+          ] },
+          { "h": "AI (Vız)", "p": ["Vız writes a note on whether a photo shows the task done. It can be wrong; the final decision always belongs to the parent."] },
+          { "h": "Limitation of liability", "p": ["The service is provided as is. To the extent the law allows, we are not liable for outages or indirect damages. Mandatory consumer rights remain unaffected."] },
+          { "h": "Closing your account", "p": ["You can delete your account any time under Profile > Delete my account. If you have an active subscription, cancel it separately in the store."] },
+          { "h": "Contact", "p": ["{controller} · {email}"] }
+        ]
+      },
+      "de": {
+        "title": "Nutzungsbedingungen",
+        "sections": [
+          { "h": "Zustimmung", "p": ["Mit der Nutzung von Homeaner akzeptieren Sie diese Bedingungen. Ein Konto dürfen nur Personen über 18 anlegen; Kinder nutzen die App in einem von ihren Eltern angelegten Stock."] },
+          { "h": "Der Dienst", "p": ["Homeaner ist ein Werkzeug, um Aufgaben und Einsatz in der Familie zu erfassen. Honig ist ein Punkt in der App, kein echtes Geld: Er kann nicht ausgezahlt oder übertragen werden. Familien können untereinander Belohnungen vereinbaren; das ist allein ihre Entscheidung."] },
+          { "h": "Verantwortung für das Konto", "p": ["Sie sind für die Sicherheit Ihres Kontos und Passworts verantwortlich. Teilen Sie nur angemessene Inhalte, auch bei Nachweisfotos."] },
+          { "h": "Regeln", "p": ["Gefälschte Freigaben, fremde Fotos, Täuschung, Belästigung und rechtswidrige Inhalte sind verboten. Schreiben Sie keine persönlichen Daten (Telefon, Adresse, E-Mail) in soziale Pseudonyme. Konten, die gegen die Regeln verstoßen, können von sozialen Funktionen ausgeschlossen oder geschlossen werden."] },
+          { "h": "Familie+ Abo", "p": [
+            "Familie+ ist ein automatisch verlängerndes Abo. Die Zahlung wird bei Bestätigung Ihrer Apple-ID (iOS) oder Ihrem Google-Play-Konto belastet.",
+            "Es verlängert sich um denselben Zeitraum, wenn Sie nicht mindestens 24 Stunden vor Ende kündigen. Verwalten oder kündigen Sie es in den Abo-Einstellungen Ihres Geräts.",
+            "Wird eine kostenlose Testphase angeboten, wird nach deren Ende abgebucht, sofern Sie nicht vorher kündigen.",
+            "Preise unterscheiden sich je nach Land und werden auf dem Kaufbildschirm angezeigt. Erstattungen regeln Apple oder Google.",
+            "Das Abo gilt für den ganzen Stock: Das Abo eines Elternteils gilt für alle im Stock."
+          ] },
+          { "h": "KI (Vız)", "p": ["Vız schreibt eine Notiz, ob ein Foto die Aufgabe als erledigt zeigt. Sie kann falsch liegen; die Entscheidung trifft immer das Elternteil."] },
+          { "h": "Haftungsbeschränkung", "p": ["Der Dienst wird wie besehen angeboten. Soweit gesetzlich zulässig, haften wir nicht für Ausfälle oder mittelbare Schäden. Zwingende Verbraucherrechte bleiben unberührt."] },
+          { "h": "Konto schließen", "p": ["Sie können Ihr Konto jederzeit unter Profil > Konto löschen entfernen. Ein aktives Abo müssen Sie zusätzlich im Store kündigen."] },
+          { "h": "Kontakt", "p": ["{controller} · {email}"] }
+        ]
+      }
+    },
+    "kvkk": {
+      "tr": {
+        "title": "KVKK Aydınlatma Metni",
+        "sections": [
+          { "h": "Veri sorumlusu", "p": ["6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) m.10 gereği bilgilendiriyoruz. Veri sorumlusu: {controller}. İletişim: {email}"] },
+          { "h": "İşlenen kişisel veriler", "p": ["Kimlik ve iletişim (e-posta, görünen ad), aile bilgisi (rol, isteğe bağlı doğum yılı), işlem (görev, onay, bal hareketi), görsel (kanıt fotoğrafı), cihaz (bildirim anahtarı, dil), satın alma durumu ve hata kayıtları."] },
+          { "h": "İşleme amaçları", "p": ["Üyelik ve kovan hizmetinin sunulması, görev ve ödül takibi, bildirim gönderilmesi, abonelik yönetimi, uygulamanın güvenliği ve hataların giderilmesi."] },
+          { "h": "Hukuki sebepler", "p": ["KVKK m.5/2-c (sözleşmenin ifası), m.5/2-f (meşru menfaat) ve gerektiğinde m.5/1 (açık rıza). Sosyal alan ve Vız fotoğraf kontrolü gibi isteğe bağlı özellikler açık rızanıza bağlıdır."] },
+          { "h": "Aktarım", "p": ["Verileriniz; veri barındırma (Supabase), abonelik (RevenueCat, Apple, Google), bildirim (Expo), hata izleme (Sentry) ve açıksa yapay zekâ kontrolü (Anthropic) hizmet sağlayıcılarına, hizmetin sunulması amacıyla aktarılır. Bu sağlayıcıların bir kısmı yurt dışındadır; aktarım KVKK m.9 kapsamında açık rızanıza ve/veya yeterli koruma güvencelerine dayanır."] },
+          { "h": "Toplama yöntemi", "p": ["Veriler uygulama üzerinden, sizin girdiğiniz bilgilerle ve cihazınızdan otomatik olarak toplanır."] },
+          { "h": "Haklarınız (m.11)", "p": ["Verinizin işlenip işlenmediğini öğrenme, bilgi isteme, amacına uygun kullanılıp kullanılmadığını öğrenme, aktarıldığı kişileri bilme, düzeltme, silme/yok etme, bu işlemlerin aktarıldığı kişilere bildirilmesini isteme, otomatik analiz sonucuna itiraz etme ve zarar halinde tazminat talep etme haklarına sahipsiniz. Başvuru: {email}. Hesabınızı uygulamadan da silebilirsiniz."] },
+          { "h": "Açık rıza", "p": ["Kayıt sırasında bu metni okuduğunuzu ve kişisel verilerinizin yukarıdaki şekilde işlenmesini kabul ettiğinizi onaylarsınız. Rızanızı istediğiniz zaman hesabınızı silerek geri çekebilirsiniz."] }
+        ]
+      },
+      "en": {
+        "title": "KVKK Notice (Turkey)",
+        "sections": [
+          { "h": "Data controller", "p": ["This notice is given under Article 10 of Turkey's Personal Data Protection Law No. 6698 (KVKK). Controller: {controller}. Contact: {email}"] },
+          { "h": "Personal data processed", "p": ["Identity and contact (email, display name), family information (role, optional birth year), activity (tasks, approvals, honey entries), visual (proof photos), device (notification token, language), purchase status and crash logs."] },
+          { "h": "Purposes", "p": ["Providing membership and hive services, tracking tasks and rewards, sending notifications, managing subscriptions, security and bug fixing."] },
+          { "h": "Legal grounds", "p": ["KVKK Art. 5/2-c (contract), 5/2-f (legitimate interest) and, where needed, 5/1 (explicit consent). Optional features such as the social area and the Vız photo check rely on your explicit consent."] },
+          { "h": "Transfers", "p": ["Your data is passed to hosting (Supabase), subscription (RevenueCat, Apple, Google), notification (Expo), crash reporting (Sentry) and, if enabled, AI check (Anthropic) providers to deliver the service. Some are abroad; transfers rely on your explicit consent and/or adequate safeguards under Art. 9."] },
+          { "h": "Collection method", "p": ["Data is collected through the app, from what you enter and automatically from your device."] },
+          { "h": "Your rights (Art. 11)", "p": ["You may ask whether your data is processed, request information, learn the purpose, know the recipients, request correction or deletion, object to automated results and claim compensation for damage. Apply at {email}. You can also delete your account in the app."] },
+          { "h": "Explicit consent", "p": ["At sign-up you confirm that you have read this notice and agree to your data being processed as above. You can withdraw consent at any time by deleting your account."] }
+        ]
+      },
+      "de": {
+        "title": "KVKK-Hinweis (Türkei)",
+        "sections": [
+          { "h": "Verantwortlicher", "p": ["Dieser Hinweis erfolgt nach Art. 10 des türkischen Datenschutzgesetzes Nr. 6698 (KVKK). Verantwortlicher: {controller}. Kontakt: {email}"] },
+          { "h": "Verarbeitete Daten", "p": ["Identität und Kontakt (E-Mail, Anzeigename), Familienangaben (Rolle, optional Geburtsjahr), Aktivität (Aufgaben, Freigaben, Honigbuchungen), Bilder (Nachweisfotos), Gerät (Benachrichtigungs-Token, Sprache), Kaufstatus und Absturzprotokolle."] },
+          { "h": "Zwecke", "p": ["Bereitstellung von Mitgliedschaft und Stock-Diensten, Verfolgung von Aufgaben und Belohnungen, Benachrichtigungen, Abo-Verwaltung, Sicherheit und Fehlerbehebung."] },
+          { "h": "Rechtsgrundlagen", "p": ["KVKK Art. 5/2-c (Vertrag), 5/2-f (berechtigtes Interesse) und, wo nötig, 5/1 (ausdrückliche Einwilligung). Optionale Funktionen wie der soziale Bereich und die Vız-Fotoprüfung beruhen auf Ihrer ausdrücklichen Einwilligung."] },
+          { "h": "Übermittlung", "p": ["Ihre Daten gehen zur Diensterbringung an Anbieter für Hosting (Supabase), Abos (RevenueCat, Apple, Google), Benachrichtigungen (Expo), Absturzberichte (Sentry) und, falls aktiv, KI-Prüfung (Anthropic). Einige sitzen im Ausland; die Übermittlung beruht auf Ihrer ausdrücklichen Einwilligung und/oder angemessenen Garantien nach Art. 9."] },
+          { "h": "Erhebungsweg", "p": ["Die Daten werden über die App erhoben, aus Ihren Eingaben und automatisch vom Gerät."] },
+          { "h": "Ihre Rechte (Art. 11)", "p": ["Sie können erfragen, ob Daten verarbeitet werden, Auskunft, Zweck und Empfänger erfahren, Berichtigung oder Löschung verlangen, automatisierten Ergebnissen widersprechen und Schadensersatz fordern. Antrag an {email}. Das Konto können Sie auch in der App löschen."] },
+          { "h": "Ausdrückliche Einwilligung", "p": ["Bei der Registrierung bestätigen Sie, diesen Hinweis gelesen zu haben und der Verarbeitung wie oben zuzustimmen. Sie können die Einwilligung jederzeit durch Löschen Ihres Kontos widerrufen."] }
+        ]
+      }
+    },
+    "children": {
+      "tr": {
+        "title": "Çocuk Gizliliği",
+        "sections": [
+          { "h": "Çocuklar için ilkemiz", "p": ["Homeaner bir ebeveyn uygulamasıdır; çocuklar kovanın içinde, ebeveynlerinin gözetiminde kullanır. Çocuklara reklam göstermeyiz, onları izlemeyiz ve verilerini satmayız."] },
+          { "h": "Hesap nasıl açılır", "p": ["Çocuğun kaydını yalnızca ebeveyn oluşturur. Çocuk kendi cihazında e-posta ya da şifre olmadan, ebeveynin ürettiği 6 haneli kodla bağlanır."] },
+          { "h": "Ne topluyoruz", "p": ["Görünen ad, rol, isteğe bağlı doğum yılı, görevleri ve kanıt fotoğrafları. Soyadı, adres, telefon ya da konum istemeyiz."] },
+          { "h": "Ebeveyn denetimi", "p": ["Ebeveyn çocuğun verilerini görür, düzeltir ve istediği zaman siler. Çocuk modunda ayarlar ve satın alma ebeveyn PIN'i olmadan açılmaz."] },
+          { "h": "Sosyal alan", "p": ["Dost kovanlar ve lig varsayılan olarak kapalıdır; yalnızca ebeveyn açabilir. Yalnızca ailenin takma adı ve puanı görünür; çocuğun adı, fotoğrafı ya da bilgisi hiçbir zaman başka ailelere gösterilmez. Çocuklar arasında doğrudan mesajlaşma yoktur."] },
+          { "h": "Baskı yapmayan tasarım", "p": ["Puan ve sıralama aile düzeyindedir; çocuklar birbiriyle sıralanmaz. Ebeveynlere, çocuğa baskı yapmamaları için uygulamada hatırlatma gösteririz."] },
+          { "h": "Yapay zekâ", "p": ["Vız açıksa kanıt fotoğrafı yalnızca görevin yapılıp yapılmadığını değerlendirmek için gönderilir; kişiler tanımlanmaz."] },
+          { "h": "Silme", "p": ["Ebeveyn bir çocuğu ya da tüm hesabı Profil'den silebilir. İletişim: {email}"] }
+        ]
+      },
+      "en": {
+        "title": "Children's Privacy",
+        "sections": [
+          { "h": "Our principle for children", "p": ["Homeaner is a parents' app; children use it inside the hive under their parents' supervision. We show children no ads, do not track them and never sell their data."] },
+          { "h": "How accounts are created", "p": ["Only a parent creates a child's profile. The child connects their own device with a 6-digit code made by the parent, with no email or password."] },
+          { "h": "What we collect", "p": ["Display name, role, optional birth year, tasks and proof photos. We do not ask for surnames, addresses, phone numbers or location."] },
+          { "h": "Parental control", "p": ["Parents can see, correct and delete their child's data any time. In child mode, settings and purchases cannot be opened without the parent PIN."] },
+          { "h": "Social area", "p": ["Friend hives and the league are off by default and only a parent can turn them on. Only the family's alias and score are visible; a child's name, photo or information is never shown to other families. There is no direct messaging between children."] },
+          { "h": "Pressure-free design", "p": ["Scores and rankings are at family level; children are not ranked against each other. We remind parents in the app not to pressure children."] },
+          { "h": "AI", "p": ["If Vız is on, a proof photo is sent only to judge whether the task is done; people are not identified."] },
+          { "h": "Deletion", "p": ["A parent can delete a child or the whole account from Profile. Contact: {email}"] }
+        ]
+      },
+      "de": {
+        "title": "Datenschutz für Kinder",
+        "sections": [
+          { "h": "Unser Grundsatz für Kinder", "p": ["Homeaner ist eine App für Eltern; Kinder nutzen sie im Stock unter Aufsicht ihrer Eltern. Wir zeigen Kindern keine Werbung, verfolgen sie nicht und verkaufen ihre Daten nie."] },
+          { "h": "Wie Konten entstehen", "p": ["Nur ein Elternteil legt das Profil eines Kindes an. Das Kind verbindet sein Gerät mit einem 6-stelligen Code der Eltern, ohne E-Mail oder Passwort."] },
+          { "h": "Was wir erheben", "p": ["Anzeigename, Rolle, optional Geburtsjahr, Aufgaben und Nachweisfotos. Wir fragen nicht nach Nachnamen, Adresse, Telefon oder Standort."] },
+          { "h": "Elterliche Kontrolle", "p": ["Eltern können die Daten ihres Kindes jederzeit einsehen, korrigieren und löschen. Im Kindermodus lassen sich Einstellungen und Käufe nicht ohne Eltern-PIN öffnen."] },
+          { "h": "Sozialer Bereich", "p": ["Befreundete Stöcke und die Liga sind standardmäßig aus und nur Eltern können sie einschalten. Sichtbar sind nur Pseudonym und Punkte der Familie; Name, Foto oder Angaben eines Kindes werden anderen Familien nie gezeigt. Direktnachrichten zwischen Kindern gibt es nicht."] },
+          { "h": "Gestaltung ohne Druck", "p": ["Punkte und Ranglisten gelten auf Familienebene; Kinder werden nicht gegeneinander gereiht. Eltern erinnern wir in der App, keinen Druck auszuüben."] },
+          { "h": "KI", "p": ["Ist Vız aktiv, wird ein Nachweisfoto nur gesendet, um zu beurteilen, ob die Aufgabe erledigt ist; Personen werden nicht identifiziert."] },
+          { "h": "Löschung", "p": ["Ein Elternteil kann ein Kind oder das ganze Konto im Profil löschen. Kontakt: {email}"] }
+        ]
+      }
+    }
+  }
+}

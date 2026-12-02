@@ -294,7 +294,23 @@ function FriendCard({ f, familyId, busy, run }: { f: Friend; familyId: string; b
 
 function LeagueCard({ league, verifiedDone }: { league: League; verifiedDone: number }) {
   const c = useTheme();
-  const { t } = useT();
+  const { t, tError } = useT();
+  const { family, isParent } = useSession();
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reportInfo, setReportInfo] = useState<string | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
+
+  async function report(reason: 'inappropriate' | 'spam' | 'other') {
+    if (!reporting || !family) return;
+    setReportError(null);
+    try {
+      await repo.reportAlias(family.id, reporting, reason);
+      setReportInfo(t('reportSent'));
+      setReporting(null);
+    } catch (e) {
+      setReportError(tError(e));
+    }
+  }
   const inTop = league.top.some((r) => r.me);
   const rows = inTop || !league.me ? league.top : [...league.top, league.me];
   return (
@@ -312,9 +328,28 @@ function LeagueCard({ league, verifiedDone }: { league: League; verifiedDone: nu
                 {r.alias}
               </T>
               <T variant="bodyBold">{r.score}</T>
+              {isParent && !r.me ? (
+                <Pressable onPress={() => { setReportInfo(null); setReporting(r.alias); }} accessibilityRole="button" accessibilityLabel={`${t('reportAction')}: ${r.alias}`} hitSlop={8} testID="report-alias">
+                  <Ionicons name="flag-outline" size={16} color={c.textMuted} />
+                </Pressable>
+              ) : null}
             </Row>
           </View>
         ))}
+        {reporting ? (
+          <View testID="report-panel" style={{ gap: 6, paddingVertical: 6 }}>
+            <T variant="bodyBold">{t('reportTitle')}</T>
+            <T variant="caption" color="textMuted">{reporting}</T>
+            <Row style={{ flexWrap: 'wrap' }}>
+              {(['inappropriate', 'spam', 'other'] as const).map((k) => (
+                <Button key={k} variant="secondary" label={t(`report_${k}`)} onPress={() => report(k)} />
+              ))}
+              <Button variant="ghost" label={t('cancel')} onPress={() => setReporting(null)} />
+            </Row>
+          </View>
+        ) : null}
+        {reportInfo ? <T color="mint">{reportInfo}</T> : null}
+        <ErrorText message={reportError} />
         <T variant="caption" color="textMuted">
           {league.me ? t('leagueMe', { n: league.me.position, total: league.total }) : t('leagueNotRanked', { n: Math.max(1, MIN_RANKED_TASKS - verifiedDone) })}
         </T>

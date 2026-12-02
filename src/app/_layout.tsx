@@ -7,12 +7,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 
 import { Colors } from '@/constants/theme';
+import { initMonitoring, withMonitoring } from '@/lib/monitoring';
 import { PrefsProvider, usePrefs } from '@/providers/prefs';
 import { SessionProvider, useSession } from '@/providers/session';
 
 SplashScreen.preventAutoHideAsync();
+initMonitoring();
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded] = useFonts({
     Baloo2_700Bold,
     Baloo2_800ExtraBold,
@@ -29,6 +31,8 @@ export default function RootLayout() {
     </PrefsProvider>
   );
 }
+
+export default withMonitoring(RootLayout);
 
 function Themed({ children }: { children: ReactNode }) {
   const { scheme } = usePrefs();
@@ -59,6 +63,9 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
+      {/* Herkese açık: giriş yapmadan da okunur / şifre yenileme bağlantısı buraya gelir */}
+      <Stack.Screen name="yasal/[doc]" />
+      <Stack.Screen name="sifre-yenile" />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="giris" />
         <Stack.Screen name="cocuk-cihazi" />
@@ -73,6 +80,8 @@ function RootNavigator() {
         <Stack.Screen name="onay" />
         <Stack.Screen name="ortada" />
         <Stack.Screen name="profil" />
+        <Stack.Screen name="aile-plus" />
+        <Stack.Screen name="hesap-sil" />
         <Stack.Screen name="bildirimler" />
         <Stack.Screen name="odul" options={{ presentation: 'modal' }} />
         <Stack.Screen name="hedef" options={{ presentation: 'modal' }} />

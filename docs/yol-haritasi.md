@@ -37,7 +37,7 @@ Neden önce: Yeni özellik eklemeden önce puan, lig, hedef ve kavanoz hesaplar�
 - Senden: Anthropic anahtarı ve harcama limiti (şu an 5 dolar).
 - Günlük bütçe sınırı ve aile başı aylık sınır zaten yazılı. Önce sadece senin kovanında açılır.
 
-## Aşama 5: Ödeme (RevenueCat)
+## Aşama 5: Ödeme (RevenueCat) — kod hazır, hesap kurulumu bekliyor (bkz. yayin-rehberi.md)
 
 - Senden:
   - Apple Developer hesabı (yıllık 99 dolar).
@@ -51,7 +51,7 @@ Neden önce: Yeni özellik eklemeden önce puan, lig, hedef ve kavanoz hesaplar�
   - Aile+ yetkisinin sunucuda kontrolü.
 - Bu aşamadan itibaren uygulama Expo Go ile değil, gerçek derlemeyle (EAS) test edilir.
 
-## Aşama 6: Yayına hazırlık
+## Aşama 6: Yayına hazırlık — kod hazır (hesap silme, yasal sayfalar, Sentry, EAS), mağaza formları bekliyor
 
 **App Store zorunlulukları:**
 - Uygulama içinden hesap silme.

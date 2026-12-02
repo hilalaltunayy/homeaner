@@ -51,3 +51,6 @@ supabase/.branches/
 /test-results/
 /playwright-report/
 demo-hesaplar.local.md
+
+# Üretilen web sayfaları (npm run gen:legal-site)
+site/

@@ -27,6 +27,7 @@ import type {
   FairShare,
   HomeCare,
   InvisibleEntry,
+  Entitlement,
   KindnessSummary,
   Friend,
   Goal,
@@ -125,6 +126,8 @@ export interface Repo {
   sendCheer(familyId: string, toFamilyId: string, kind: CheerKind): Promise<void>;
   /** İlk 10 ve kendi sıran. */
   leagueTable(familyId: string): Promise<League>;
+  /** Ligdeki bir takma adı bildirir (yalnızca ebeveyn). Raporları yalnızca yönetici görür. */
+  reportAlias(familyId: string, alias: string, reason: 'inappropriate' | 'spam' | 'other'): Promise<void>;
   listChallenges(familyId: string): Promise<Challenge[]>;
   createChallenge(familyId: string, input: { theme: ChallengeTheme; target: number; days: number; friendIds: string[] }): Promise<void>;
   respondChallenge(challengeId: string, familyId: string, join: boolean): Promise<void>;
@@ -149,6 +152,10 @@ export interface Repo {
   logKindness(memberId: string, kind: KindnessKind): Promise<void>;
   listSkills(familyId: string): Promise<MemberSkill[]>;
   setSkill(memberId: string, skillId: SkillId, status: SkillStatus | null): Promise<void>;
+  /** Hesap silmeden önce: kaç kovanda tek ebeveyn olduğunu söyler (tek ise kovan da silinir). */
+  deletionPreview(): Promise<{ soleFamilies: number; families: number }>;
+  /** Kovanın Aile+ durumu. */
+  entitlement(familyId: string): Promise<Entitlement>;
 }
 
 export type NewMemberInput = {
@@ -718,6 +725,9 @@ const demoRepo: Repo = {
     if (!f.sent.includes(kind)) f.sent.push(kind);
     notifyChange();
   },
+  async reportAlias() {
+    // Demoda bildirim kaydedilmez
+  },
   async leagueTable() {
     if (!demo.social.enabled || !demo.social.league) throw new Error('E_SOCIAL_OFF');
     const s = demoScore();
@@ -870,6 +880,12 @@ const demoRepo: Repo = {
   },
   async listSkills() {
     return demo.skills;
+  },
+  async deletionPreview() {
+    return { soleFamilies: 1, families: 1 };
+  },
+  async entitlement() {
+    return { active: false, expiresAt: null, willRenew: false, isTrial: false };
   },
   async setSkill(memberId, skillId, status) {
     const prev = demo.skills.find((s) => s.memberId === memberId && s.skillId === skillId);
@@ -1333,6 +1349,9 @@ function makeSupabaseRepo(): Repo {
       must(await db.rpc('send_cheer', { p_family_id: familyId, p_to_family_id: toFamilyId, p_kind: kind }));
       notifyChange();
     },
+    async reportAlias(familyId, alias, reason) {
+      must(await db.rpc('report_alias', { p_family_id: familyId, p_alias: alias, p_reason: reason }));
+    },
     async leagueTable(familyId) {
       return must(await db.rpc('league_table', { p_family_id: familyId })) as League;
     },
@@ -1445,6 +1464,15 @@ function makeSupabaseRepo(): Repo {
     async logKindness(memberId, kind) {
       must(await db.rpc('log_kindness', { p_member_id: memberId, p_kind: kind }));
       notifyChange();
+    },
+    async deletionPreview() {
+      const r = must(await db.rpc('my_deletion_preview')) as { sole_families: number; families: number };
+      return { soleFamilies: r.sole_families, families: r.families };
+    },
+    async entitlement(familyId) {
+      const { data } = await db.from('entitlements').select('status, expires_at, will_renew, is_trial').eq('family_id', familyId).eq('product', 'aile_plus').maybeSingle();
+      const live = Boolean(data) && data!.status === 'active' && (!data!.expires_at || new Date(data!.expires_at) > new Date());
+      return { active: live, expiresAt: data?.expires_at ?? null, willRenew: data?.will_renew ?? false, isTrial: data?.is_trial ?? false };
     },
     async listSkills(familyId) {
       const rows = must(await db.from('member_skills').select('member_id, skill_id, status').eq('family_id', familyId));
