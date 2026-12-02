@@ -966,6 +966,133 @@ await test('Temizlik: tüm demo aileler, hesaplar ve kayıtlar silinir; defter k
   await expectError(admin(`update ledger_entries set bal_delta = 1 where id = $1`, [any]), 'değiştirilemez');
 });
 
+// --- Büyükler için: Adil Paylaşım, Aile Hayali, Evin Sağlığı, İyilik Kovanı, Beceri Yolu ---------
+const cemMember = () => val(as(S.cem, `select private.my_member_id($1)`, [famC]));
+const denizMember = () => val(as(S.deniz, `select private.my_member_id($1)`, [famC]));
+
+await test('Adil Paylaşım: yetişkin görünmeyen iş yazar; çocuk yazamaz; başka aile yazamaz', async () => {
+  const cem = await cemMember();
+  await as(S.cem, `select log_invisible($1, 'appointments', 30)`, [cem]);
+  await as(S.cem, `select log_invisible($1, 'planning', 45)`, [cem]);
+  await as(S.deniz, `select log_invisible($1, 'shopping_list', 15)`, [await denizMember()]);
+  await expectError(as(S.kid, `select log_invisible($1, 'planning', 15)`, [su]), 'E_ADULTS_ONLY');
+  await expectError(as(S.cem, `select log_invisible($1, 'planning', 15)`, [su]), 'E_ADULTS_ONLY');
+  await expectError(as(U.burak, `select log_invisible($1, 'planning', 15)`, [cem]), 'E_NOT_ALLOWED');
+  await expectError(as(S.cem, `select log_invisible($1, 'planning', 2)`, [cem]), 'E_BAD_AMOUNT');
+  await expectError(as(S.cem, `select log_invisible($1, 'hack', 15)`, [cem]), 'check constraint');
+  await expectError(as(S.cem, `insert into invisible_work (family_id, member_id, kind, minutes) values ($1, $2, 'planning', 600)`, [famC, cem]), 'permission denied');
+});
+
+await test('Adil Paylaşım: karne görev (15 dk) + görünmeyen işi toplar, paylar 100 eder', async () => {
+  const r = await val(as(S.cem, `select fair_share($1)`, [famC]));
+  const cem = r.members.find((m) => m.memberId === cemMember && false) ?? r.members.find((m) => m.invisibleMinutes === 75);
+  assert(cem && cem.kinds.appointments === 30 && cem.kinds.planning === 45, JSON.stringify(r.members));
+  const sum = r.members.reduce((a, m) => a + m.taskMinutes + m.invisibleMinutes, 0);
+  assert(sum === r.totalMinutes, `toplam tutarlı olmalı: ${sum} / ${r.totalMinutes}`);
+  const shares = r.members.reduce((a, m) => a + m.share, 0);
+  assert(Math.abs(shares - 100) <= r.members.length, `paylar ~100: ${shares}`);
+  assert(r.members.every((m) => m.taskMinutes === m.tasks * 15), 'görev başı 15 dk');
+  await expectError(as(U.burak, `select fair_share($1)`, [famC]), 'E_NOT_ALLOWED');
+  assert((await val(as(S.kid, `select fair_share($1)`, [famC]))).members.length >= 4, 'çocuk karneyi görebilir');
+});
+
+await test('Adil Paylaşım: geri alma 24 saat içinde, haftalık toplantı yalnızca ebeveyn', async () => {
+  const cem = await cemMember();
+  const id = await val(as(S.cem, `select log_invisible($1, 'other', 10)`, [cem]));
+  await expectError(as(S.deniz, `select undo_invisible($1)`, [id]), 'E_NOT_ALLOWED');
+  await as(S.cem, `select undo_invisible($1)`, [id]);
+  await expectError(as(S.kid, `select mark_meeting($1)`, [famC]), 'E_NOT_PARENT');
+  await as(S.cem, `select mark_meeting($1)`, [famC]);
+  assert((await val(as(S.cem, `select fair_share($1)`, [famC]))).meetingDone === true, 'toplantı işaretlenmeli');
+});
+
+let dreamId;
+await test('Aile Hayali: ebeveyn kurar, herkes kendi kavanozundan katkı verir, hedefe ulaşınca herkese haber', async () => {
+  await expectError(as(S.kid, `select create_dream($1, 'Tatil', 'heart', 100)`, [famC]), 'E_NOT_PARENT');
+  dreamId = await val(as(S.cem, `select create_dream($1, 'Piknik', 'heart', 30)`, [famC]));
+  await as(S.cem, `select give_bonus($1, 25, null)`, [su]);
+  const before = await val(admin(`select private.member_balance($1)`, [su]));
+  await as(S.kid, `select contribute_dream($1, $2, 20)`, [dreamId, su]);
+  assert((await val(admin(`select private.member_balance($1)`, [su]))) === before - 20, 'bal kavanozdan düşmeli');
+  await expectError(as(S.kid, `select contribute_dream($1, $2, 100000)`, [dreamId, su]), 'E_BAD_AMOUNT');
+  await expectError(as(S.kid, `select contribute_dream($1, $2, 9999)`, [dreamId, su]), 'E_NOT_ENOUGH_BAL');
+  await expectError(as(U.burak, `select contribute_dream($1, $2, 1)`, [dreamId, su]), 'E_NOT_ALLOWED');
+  const st = await val(as(S.kid, `select dream_status($1)`, [famC]));
+  assert(st.progress === 20 && st.contributors[0].bal === 20 && !st.reachedAt, JSON.stringify(st));
+  await as(S.cem, `select give_bonus($1, 15, null)`, [efe]);
+  await as(S.cem, `select contribute_dream($1, $2, 10)`, [dreamId, efe]);
+  const done = await val(as(S.cem, `select dream_status($1)`, [famC]));
+  assert(done.progress === 30 && done.reachedAt, 'hedefe ulaşmalı');
+  assert((await notifs(S.kid, 'dream_reached')).length === 1 && (await notifs(S.deniz, 'dream_reached')).length === 1, 'herkese haber');
+  await expectError(as(S.cem, `select contribute_dream($1, $2, 1)`, [dreamId, efe]), 'E_WRONG_STATE');
+  assert((await val(admin(`select count(*)::int from ledger_entries where ref_id = $1 and kind = 'dream_contribution'`, [dreamId]))) === 2, 'deftere yazılmalı');
+});
+
+await test('Evin Sağlığı: ebeveyn ekler, yetişkin "yapıldı" der, sonraki tarih kayar, 3 gün kala bir kez hatırlatılır', async () => {
+  await expectError(as(S.kid, `select add_home_care($1, 'Kombi', 'tools', 365, current_date)`, [famC]), 'E_NOT_PARENT');
+  const h = await val(as(S.cem, `select add_home_care($1, 'Kombi bakımı', 'tools', 365, current_date + 2)`, [famC]));
+  assert((await val(admin(`select home_care_reminders()`))) >= 1, 'hatırlatma gitmeli');
+  assert((await val(admin(`select home_care_reminders()`))) === 0, 'ikinci kez gitmemeli');
+  assert((await notifs(S.deniz, 'home_care_due')).length === 1, 'ebeveyne bildirim');
+  await expectError(as(S.kid, `select done_home_care($1)`, [h]), 'E_ADULTS_ONLY');
+  const next = await val(as(S.deniz, `select done_home_care($1)`, [h]));
+  const row = await one(admin(`select last_done_on, next_due_on, reminded_for from home_care where id = $1`, [h]));
+  assert(String(next) === String(row.next_due_on) && row.reminded_for === null, JSON.stringify(row));
+  await expectError(as(U.burak, `select done_home_care($1)`, [h]), 'E_NOT_ALLOWED');
+  await expectError(as(S.cem, `select * from home_care_reminders()`), 'permission denied');
+  await as(S.cem, `select remove_home_care($1)`, [h]);
+});
+
+await test('İyilik Kovanı: herkes (çocuk dahil) iyilik yazar; aile toplamı; günlük sınır; ortak iyilik hedefi', async () => {
+  await as(S.kid, `select log_kindness($1, 'recycle')`, [su]);
+  await as(S.cem, `select log_kindness($1, 'donate')`, [await cemMember()]);
+  await expectError(as(S.kid, `select log_kindness($1, 'kotu')`, [su]), 'check constraint');
+  await expectError(as(U.burak, `select log_kindness($1, 'recycle')`, [su]), 'E_NOT_ALLOWED');
+  for (let i = 0; i < 9; i++) await as(S.kid, `select log_kindness($1, 'nature')`, [su]);
+  await expectError(as(S.kid, `select log_kindness($1, 'nature')`, [su]), 'E_LIMIT_DAILY');
+  const s = await val(as(S.kid, `select kindness_summary($1)`, [famC]));
+  assert(s.month === 11 && s.kinds.nature === 9 && s.recent.length === 11, JSON.stringify({ m: s.month, k: s.kinds }));
+  const c = await val(as(S.cem, `select create_challenge($1, 'kindness', 10, 7, '{}')`, [famC]).catch(async () => {
+    // Önceki testlerden kalan hedefler sınırı doldurmuş olabilir
+    await admin(`delete from challenges where creator_id = $1`, [famC]);
+    return as(S.cem, `select create_challenge($1, 'kindness', 10, 7, '{}')`, [famC]);
+  }));
+  await as(S.kid, `select 1`);
+  await admin(`update challenges set starts_at = now() - interval '1 hour' where id = $1`, [c]);
+  const list = await val(as(S.cem, `select list_challenges($1)`, [famC]));
+  const k = list.find((x) => x.id === c);
+  assert(k && k.progress === 11, `iyilikler hedefe sayılmalı: ${JSON.stringify(k)}`);
+});
+
+await test('Beceri Yolu: çocuk "öğreniyorum" der; "öğrendi"yi yalnızca ebeveyn işaretler ve çocuğa haber gider', async () => {
+  await as(S.kid, `select set_skill($1, 'make_bed', 'learning')`, [su]);
+  await expectError(as(S.kid, `select set_skill($1, 'make_bed', 'mastered')`, [su]), 'E_NOT_PARENT');
+  await as(S.cem, `select set_skill($1, 'make_bed', 'mastered')`, [su]);
+  assert((await notifs(S.kid, 'skill_mastered')).length === 1, 'çocuğa haber');
+  await as(S.cem, `select set_skill($1, 'make_bed', 'mastered')`, [su]);
+  assert((await notifs(S.kid, 'skill_mastered')).length === 1, 'aynı beceri iki kez haber vermez');
+  await expectError(as(S.kid, `select set_skill($1, 'make_bed', null)`, [su]), 'E_NOT_PARENT');
+  await expectError(as(S.cem, `select set_skill($1, 'fly', 'learning')`, [su]), 'check constraint');
+  await expectError(as(U.burak, `select set_skill($1, 'make_bed', 'learning')`, [su]), 'E_NOT_ALLOWED');
+  assert((await as(U.burak, `select * from member_skills`)).rows.length === 0, 'başka aile göremez');
+  assert((await as(S.kid, `select * from member_skills where member_id = $1`, [su])).rows.length === 1, 'çocuk kendi becerisini görür');
+});
+
+await test('Demo aileler: aile özellikleri verisiyle üretilir ve doğrulama yine kusursuz', async () => {
+  await admin(`select seed_sandbox('deneme-sifresi-123')`);
+  assert((await val(admin(`select seed_sandbox_family_life()`))) === 10, '10 aile doldurulmalı');
+  assert((await val(admin(`select seed_sandbox_family_life()`))) === 0, 'ikinci kez çalışınca tekrar eklememeli');
+  const counts = await one(admin(`select (select count(*)::int from family_dreams d join families f on f.id = d.family_id where f.sandbox) dreams,
+    (select count(*)::int from home_care h join families f on f.id = h.family_id where f.sandbox) care,
+    (select count(*)::int from member_skills s join families f on f.id = s.family_id where f.sandbox) skills,
+    (select count(*)::int from invisible_work w join families f on f.id = w.family_id where f.sandbox) invisible`));
+  assert(counts.dreams === 10 && counts.care === 40 && counts.skills > 20 && counts.invisible > 50, JSON.stringify(counts));
+  const r = await val(admin(`select check_sandbox()`));
+  assert(r.failures.length === 0, JSON.stringify(r.failures.slice(0, 3)));
+  await admin(`select purge_sandbox()`);
+  assert((await val(admin(`select count(*)::int from family_dreams d join families f on f.id = d.family_id where f.sandbox`))) === 0, 'temizlenmeli');
+});
+
 // --- Rapor ----------------------------------------------------------------------------------
 const failed = results.filter((r) => !r.ok);
 for (const r of results) console.log(`${r.ok ? '✓' : '✗'} ${r.name}${r.ok ? '' : `\n    → ${r.err}`}`);

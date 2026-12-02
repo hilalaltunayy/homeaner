@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FamilyHub } from '@/components/feature-info';
 import { ScoreCard } from '@/components/score-card';
 import { Garland, SeasonTree, useSeason } from '@/components/season';
 import { Button, Card, ErrorText, Field, Pill, ProgressBar, Row, Screen, T } from '@/components/ui';
@@ -61,6 +62,8 @@ export default function Sosyal() {
       </Row>
       <ErrorText message={error ?? (scoreError ? tError(scoreError) : null)} />
       {info ? <T color="mint">{info}</T> : null}
+
+      <FamilyHub />
 
       {score ? <ScoreCard score={score} onShare={() => router.push('/paylas')} /> : null}
 

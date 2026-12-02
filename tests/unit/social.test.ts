@@ -46,7 +46,10 @@ describe('Kovan Puanı', () => {
 describe('uygulama ile veritabanı aynı listeleri kullanır', () => {
   it('tebrikler, hedef temaları ve doğrulama sebepleri', () => {
     expect(quoted('kind text not null check (kind in (', '))')).toEqual(CHEERS.map((c) => c.kind).sort());
-    expect(quoted('theme text not null check (theme in (', '))')).toEqual([...CHALLENGE_THEMES].sort());
+    const life = readFileSync(path.resolve(__dirname, '../../supabase/migrations/20261203090000_family_life.sql'), 'utf8');
+    const start = life.indexOf('challenges_theme_check check (theme in (');
+    const themes = [...life.slice(start, life.indexOf('))', start)).matchAll(/'(\w+)'/g)].map((m) => m[1]).sort();
+    expect(themes).toEqual([...CHALLENGE_THEMES].sort());
     expect(quoted('check (verify_reason in (', '))')).toEqual([...VERIFY_REASONS].sort());
   });
   it('mevsimlik etkinlikler', () => {

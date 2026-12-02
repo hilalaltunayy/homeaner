@@ -9,7 +9,7 @@ function fill(template: string, params: Record<string, unknown>, texts: Record<s
   return template.replace(/\{(\w+)\}/g, (_, k) => {
     const v = String(params?.[k] ?? '');
     // Rozet, tebrik ve etkinlik adı da alıcının dilinde
-    return k === 'badge' || k === 'cheer' || k === 'event' ? (texts[`${k}_${v}`] ?? v) : v;
+    return ['badge', 'cheer', 'event', 'skill'].includes(k) ? (texts[`${k}_${v}`] ?? v) : v;
   });
 }
 

@@ -33,6 +33,9 @@ const ICONS: Record<NotificationKind, IconName> = {
   hive_cheer: 'heart-outline',
   challenge_invite: 'trophy-outline',
   event_completed: 'sparkles-outline',
+  dream_reached: 'heart-outline',
+  home_care_due: 'construct-outline',
+  skill_mastered: 'school-outline',
 };
 
 export default function Bildirimler() {

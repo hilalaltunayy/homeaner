@@ -14,8 +14,8 @@ export const CHEERS: { kind: CheerKind; emoji: string }[] = [
   { kind: 'strong', emoji: '💪' },
 ];
 
-export type ChallengeTheme = 'teamwork' | 'clean_home' | 'weekend' | 'kitchen' | 'green';
-export const CHALLENGE_THEMES: ChallengeTheme[] = ['teamwork', 'clean_home', 'weekend', 'kitchen', 'green'];
+export type ChallengeTheme = 'teamwork' | 'clean_home' | 'weekend' | 'kitchen' | 'green' | 'kindness';
+export const CHALLENGE_THEMES: ChallengeTheme[] = ['teamwork', 'clean_home', 'weekend', 'kitchen', 'green', 'kindness'];
 export const CHALLENGE_TARGETS = [10, 20, 30, 50];
 export const CHALLENGE_DAYS = [7, 14, 30];
 

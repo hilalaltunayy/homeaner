@@ -1,5 +1,6 @@
 /** Uygulama genelindeki alan tipleri. Veritabanı şemasıyla birebir eşleşir (supabase/migrations). */
 
+import type { InvisibleKind, KindnessKind, SkillId, SkillStatus } from './family-life';
 import type { ChallengeTheme, CheerKind, VerifyReason } from './social';
 
 export type MemberRole = 'owner' | 'parent' | 'teen' | 'child' | 'helper';
@@ -83,7 +84,10 @@ export type NotificationKind =
   | 'friend_accepted'
   | 'hive_cheer'
   | 'challenge_invite'
-  | 'event_completed';
+  | 'event_completed'
+  | 'dream_reached'
+  | 'home_care_due'
+  | 'skill_mastered';
 
 export type AppNotification = {
   id: string;
@@ -97,7 +101,7 @@ export type AppNotification = {
 export type LedgerEntry = {
   id: string;
   memberId: string;
-  kind: 'task_reward' | 'task_penalty' | 'reward_redeem' | 'deposit' | 'bonus' | 'adjustment';
+  kind: 'task_reward' | 'task_penalty' | 'reward_redeem' | 'deposit' | 'bonus' | 'adjustment' | 'dream_contribution';
   balDelta: number;
   note: string | null;
   createdAt: string;
@@ -217,6 +221,43 @@ export type SocialEvent = {
   progress: number;
   earned: boolean;
 };
+
+/** Adil Paylaşım Karnesi: haftalık emek (görev başı 15 dk + görünmeyen iş) */
+export type FairShare = {
+  weekStart: string;
+  totalMinutes: number;
+  meetingDone: boolean;
+  members: {
+    memberId: string;
+    tasks: number;
+    taskMinutes: number;
+    invisibleMinutes: number;
+    kinds: Partial<Record<InvisibleKind, number>>;
+    share: number;
+  }[];
+};
+export type InvisibleEntry = { id: string; memberId: string; kind: InvisibleKind; minutes: number; createdAt: string };
+
+export type Dream = {
+  id: string;
+  title: string;
+  icon: string;
+  target: number;
+  progress: number;
+  reachedAt: string | null;
+  contributors: { memberId: string; bal: number }[];
+};
+
+export type HomeCare = { id: string; title: string; icon: string; everyDays: number; nextDueOn: string; lastDoneOn: string | null };
+
+export type KindnessSummary = {
+  month: number;
+  total: number;
+  kinds: Partial<Record<KindnessKind, number>>;
+  recent: { id: string; memberId: string; kind: KindnessKind; createdAt: string }[];
+};
+
+export type MemberSkill = { memberId: string; skillId: SkillId; status: SkillStatus };
 
 export type NewTaskInput = {
   title: string;

@@ -81,6 +81,11 @@ function RootNavigator() {
         <Stack.Screen name="kovan-sozu" options={{ presentation: 'modal' }} />
         <Stack.Screen name="hedef-baslat" options={{ presentation: 'modal' }} />
         <Stack.Screen name="paylas" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="adil-paylasim" />
+        <Stack.Screen name="hayal" />
+        <Stack.Screen name="ev-sagligi" />
+        <Stack.Screen name="iyilik" />
+        <Stack.Screen name="beceri" />
         <Stack.Screen name="uye/yeni" options={{ presentation: 'modal' }} />
         <Stack.Screen name="uye/[id]" />
         <Stack.Screen name="pin" options={{ presentation: 'modal', gestureEnabled: false }} />

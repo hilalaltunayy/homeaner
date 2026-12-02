@@ -9,8 +9,8 @@ import { errorKey, translate } from '@/i18n/translate';
 export type ThemePref = 'light' | 'dark' | 'system';
 export type LangPref = Lang | 'auto';
 
-type Prefs = { theme: ThemePref; lang: LangPref; penaltyNoticeSeen: boolean; effects: boolean; sounds: boolean };
-const DEFAULTS: Prefs = { theme: 'light', lang: 'auto', penaltyNoticeSeen: false, effects: true, sounds: true };
+type Prefs = { theme: ThemePref; lang: LangPref; penaltyNoticeSeen: boolean; effects: boolean; sounds: boolean; seenFeatures: string[] };
+const DEFAULTS: Prefs = { theme: 'light', lang: 'auto', penaltyNoticeSeen: false, effects: true, sounds: true, seenFeatures: [] };
 const KEY = 'homeaner.prefs.v1';
 
 type PrefsValue = Prefs & {

@@ -11,7 +11,7 @@ export async function buildPushTexts() {
   const { dictionaries } = await import(pathToFileURL(path.join(root, 'src/i18n/strings.ts')).href);
   const out = {};
   for (const [lang, dict] of Object.entries(dictionaries)) {
-    out[lang] = Object.fromEntries(Object.entries(dict).filter(([k]) => /^(n|badge|cheer|event)_/.test(k)));
+    out[lang] = Object.fromEntries(Object.entries(dict).filter(([k]) => /^(n|badge|cheer|event|skill)_/.test(k)));
   }
   return (
     '// BU DOSYA OTOMATİK ÜRETİLİR. Elle değiştirme: npm run gen:push-texts\n' +

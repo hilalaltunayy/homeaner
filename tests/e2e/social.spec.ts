@@ -77,7 +77,7 @@ test.describe('Sosyal sekmesi', () => {
     await expect(page.getByText('Yeşil ev')).toBeVisible();
     await expect(page.getByText('Birlikte: Güneş Kovanı')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Paylaş' }).click();
+    await page.getByRole('button', { name: /^\W*Paylaş$/ }).click();
     const card = page.getByTestId('share-card');
     await expect(card).toContainText('Çalışkan Arılar');
     for (const name of ['Ayşe', 'Mehmet', 'Ali', 'Ece']) await expect(card).not.toContainText(name);

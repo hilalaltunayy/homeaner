@@ -48,7 +48,7 @@ describe('tekrarlayan görev hesabı', () => {
 });
 
 describe('bildirim metinleri', () => {
-  const sample = { title: 'Odanı topla', bal: 15, name: 'Ali', note: 'Sandalye', badge: 'first_task', cheer: 'bravo', event: 'december_2026' };
+  const sample = { title: 'Odanı topla', bal: 15, name: 'Ali', note: 'Sandalye', badge: 'first_task', cheer: 'bravo', event: 'december_2026', skill: 'make_bed' };
 
   it('her bildirim türünün üç dilde başlığı var ve yer tutucular dolar', () => {
     for (const lang of Object.keys(dictionaries) as Lang[]) {
@@ -64,7 +64,7 @@ describe('bildirim metinleri', () => {
 
   it('veritabanındaki bildirim türleri ile uygulamadakiler aynı', () => {
     // En son göçteki kural geçerlidir
-    const sql = readFileSync(path.resolve(__dirname, '../../supabase/migrations/20261202090000_social.sql'), 'utf8');
+    const sql = readFileSync(path.resolve(__dirname, '../../supabase/migrations/20261203090000_family_life.sql'), 'utf8');
     const start = sql.indexOf('add constraint notifications_kind_check check (kind in (');
     const block = sql.slice(start, sql.indexOf('))', start));
     const dbKinds = [...block.matchAll(/'(\w+)'/g)].map((m) => m[1]).sort();

@@ -11,6 +11,7 @@ import { earnedBadges, localDay, streakFromDays } from './badges';
 import { DEVICE_CODE_ALPHABET, DEVICE_CODE_MINUTES, PIN_RE } from './device-code';
 import { demoAssignments, demoFamily, demoLedger, demoMembers, demoRewards } from './demo-data';
 import { nextOccurrence } from './repeat';
+import { TASK_MINUTES, type InvisibleKind, type KindnessKind, type SkillId, type SkillStatus } from './family-life';
 import { aliasProblem, EVENTS, kovanScore, weekStart, type ChallengeTheme, type CheerKind } from './social';
 import { PROOF_BUCKET, supabase, vizEnabled } from './supabase';
 import type {
@@ -19,14 +20,20 @@ import type {
   Assignment,
   BadgeId,
   Challenge,
+  Dream,
   ChatMessage,
   EarnedBadge,
   FamilyScore,
+  FairShare,
+  HomeCare,
+  InvisibleEntry,
+  KindnessSummary,
   Friend,
   Goal,
   League,
   LedgerEntry,
   Member,
+  MemberSkill,
   MemberStats,
   NewTaskInput,
   Redemption,
@@ -122,6 +129,26 @@ export interface Repo {
   createChallenge(familyId: string, input: { theme: ChallengeTheme; target: number; days: number; friendIds: string[] }): Promise<void>;
   respondChallenge(challengeId: string, familyId: string, join: boolean): Promise<void>;
   listEvents(familyId: string): Promise<SocialEvent[]>;
+
+  // --- Büyükler için aile özellikleri ---
+  fairShare(familyId: string, weekOffset: number): Promise<FairShare>;
+  logInvisible(memberId: string, kind: InvisibleKind, minutes: number): Promise<void>;
+  /** Son 24 saatte bu kişinin yazdığı görünmeyen işler (geri almak için) */
+  recentInvisible(familyId: string, memberId: string): Promise<InvisibleEntry[]>;
+  undoInvisible(id: string): Promise<void>;
+  markMeeting(familyId: string): Promise<void>;
+  dream(familyId: string): Promise<Dream | null>;
+  createDream(familyId: string, title: string, icon: string, target: number): Promise<void>;
+  contributeDream(dreamId: string, memberId: string, bal: number): Promise<void>;
+  archiveDream(dreamId: string): Promise<void>;
+  listHomeCare(familyId: string): Promise<HomeCare[]>;
+  addHomeCare(familyId: string, input: { title: string; icon: string; everyDays: number; nextDueOn: string }): Promise<void>;
+  doneHomeCare(id: string): Promise<void>;
+  removeHomeCare(id: string): Promise<void>;
+  kindness(familyId: string): Promise<KindnessSummary>;
+  logKindness(memberId: string, kind: KindnessKind): Promise<void>;
+  listSkills(familyId: string): Promise<MemberSkill[]>;
+  setSkill(memberId: string, skillId: SkillId, status: SkillStatus | null): Promise<void>;
 }
 
 export type NewMemberInput = {
@@ -196,6 +223,40 @@ const demo = {
   redemptions: [] as Redemption[],
   goals: [{ id: 'g1', memberId: 'm-ali', title: 'Lego seti', targetBal: 150, reachedAt: null }] as Goal[],
   badges: [] as EarnedBadge[],
+  invisible: [
+    { id: 'i1', memberId: 'm-ayse', kind: 'appointments', minutes: 30, createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString() },
+    { id: 'i2', memberId: 'm-ayse', kind: 'planning', minutes: 45, createdAt: new Date(Date.now() - 86_400_000).toISOString() },
+    { id: 'i3', memberId: 'm-mehmet', kind: 'shopping_list', minutes: 15, createdAt: new Date(Date.now() - 86_400_000).toISOString() },
+  ] as InvisibleEntry[],
+  meetingWeek: null as string | null,
+  dreamState: {
+    id: 'd1',
+    title: 'Hafta sonu pikniği',
+    icon: 'heart',
+    target: 200,
+    reachedAt: null,
+    contributions: [
+      { memberId: 'm-ali', bal: 25 },
+      { memberId: 'm-ece', bal: 15 },
+    ],
+  } as { id: string; title: string; icon: string; target: number; reachedAt: string | null; contributions: { memberId: string; bal: number }[] } | null,
+  homeCare: [
+    { id: 'h1', title: 'Kombi bakımı', icon: 'tools', everyDays: 365, nextDueOn: dayFromNow(40), lastDoneOn: dayFromNow(-325) },
+    { id: 'h2', title: 'Klima filtresi', icon: 'spray', everyDays: 90, nextDueOn: dayFromNow(-2), lastDoneOn: dayFromNow(-92) },
+    { id: 'h3', title: 'Çamaşır makinesi kireç', icon: 'laundry', everyDays: 30, nextDueOn: dayFromNow(2), lastDoneOn: dayFromNow(-28) },
+  ] as HomeCare[],
+  kindnessActs: [
+    { id: 'k1', memberId: 'm-ali', kind: 'recycle', createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString() },
+    { id: 'k2', memberId: 'm-ece', kind: 'animal', createdAt: new Date(Date.now() - 86_400_000).toISOString() },
+    { id: 'k3', memberId: 'm-ayse', kind: 'donate', createdAt: new Date(Date.now() - 5 * 86_400_000).toISOString() },
+  ] as KindnessSummary['recent'],
+  skills: [
+    { memberId: 'm-ali', skillId: 'make_bed', status: 'mastered' },
+    { memberId: 'm-ali', skillId: 'set_table', status: 'mastered' },
+    { memberId: 'm-ali', skillId: 'load_dishwasher', status: 'learning' },
+    { memberId: 'm-ece', skillId: 'tidy_toys', status: 'mastered' },
+    { memberId: 'm-ece', skillId: 'dress_self', status: 'learning' },
+  ] as MemberSkill[],
   social: { enabled: false, alias: null as string | null, league: false },
   friends: [] as Friend[],
   challenges: [
@@ -279,6 +340,12 @@ function demoScore(): FamilyScore {
     ranked: v.ranked,
     unverified: done.length ? { no_photo: 1 } : {},
   };
+}
+
+function dayFromNow(n: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return localDay(d);
 }
 
 function demoNotify(kind: AppNotification['kind'], params: AppNotification['params'], assignmentId: string | null) {
@@ -686,6 +753,131 @@ const demoRepo: Repo = {
       if (c) c.status = 'joined';
     } else {
       demo.challenges = demo.challenges.filter((x) => x.id !== challengeId);
+    }
+    notifyChange();
+  },
+  async fairShare(_familyId, weekOffset) {
+    const start = weekStart();
+    start.setDate(start.getDate() - 7 * weekOffset);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 7);
+    const inWeek = (iso: string) => new Date(iso) >= start && new Date(iso) < end;
+    const rows = demo.members
+      .filter((m) => !demo.archived.has(m.id))
+      .map((m) => {
+        const tasks = demo.ledger.filter((e) => e.memberId === m.id && e.kind === 'task_reward' && inWeek(e.createdAt)).length;
+        const inv = demo.invisible.filter((w) => w.memberId === m.id && inWeek(w.createdAt));
+        const kinds: FairShare['members'][number]['kinds'] = {};
+        for (const w of inv) kinds[w.kind] = (kinds[w.kind] ?? 0) + w.minutes;
+        return { memberId: m.id, tasks, taskMinutes: tasks * TASK_MINUTES, invisibleMinutes: inv.reduce((a, w) => a + w.minutes, 0), kinds };
+      });
+    const total = rows.reduce((a, r) => a + r.taskMinutes + r.invisibleMinutes, 0);
+    return {
+      weekStart: localDay(start),
+      totalMinutes: total,
+      meetingDone: demo.meetingWeek === localDay(start),
+      members: rows
+        .map((r) => ({ ...r, share: total ? Math.round((100 * (r.taskMinutes + r.invisibleMinutes)) / total) : 0 }))
+        .sort((a, b) => b.taskMinutes + b.invisibleMinutes - (a.taskMinutes + a.invisibleMinutes)),
+    };
+  },
+  async logInvisible(memberId, kind, minutes) {
+    const m = demo.members.find((x) => x.id === memberId);
+    if (!m || m.role === 'child') throw new Error('E_ADULTS_ONLY');
+    demo.invisible.unshift({ id: `i${Date.now()}`, memberId, kind, minutes, createdAt: new Date().toISOString() });
+    notifyChange();
+  },
+  async recentInvisible(_familyId, memberId) {
+    const since = Date.now() - 86_400_000;
+    return demo.invisible.filter((w) => w.memberId === memberId && new Date(w.createdAt).getTime() > since);
+  },
+  async undoInvisible(id) {
+    demo.invisible = demo.invisible.filter((w) => w.id !== id);
+    notifyChange();
+  },
+  async markMeeting() {
+    demo.meetingWeek = localDay(weekStart());
+    notifyChange();
+  },
+  async dream() {
+    const d = demo.dreamState;
+    if (!d) return null;
+    const by = new Map<string, number>();
+    for (const c of d.contributions) by.set(c.memberId, (by.get(c.memberId) ?? 0) + c.bal);
+    return {
+      id: d.id,
+      title: d.title,
+      icon: d.icon,
+      target: d.target,
+      reachedAt: d.reachedAt,
+      progress: d.contributions.reduce((a, c) => a + c.bal, 0),
+      contributors: [...by].map(([memberId, bal]) => ({ memberId, bal })).sort((a, b) => b.bal - a.bal),
+    };
+  },
+  async createDream(_familyId, title, icon, target) {
+    if (!title.trim() || title.trim().length > 60) throw new Error('E_BAD_TITLE');
+    if (!Number.isInteger(target) || target < 10 || target > 100000) throw new Error('E_BAD_AMOUNT');
+    demo.dreamState = { id: `d${Date.now()}`, title: title.trim(), icon, target, reachedAt: null, contributions: [] };
+    notifyChange();
+  },
+  async contributeDream(_dreamId, memberId, bal) {
+    const d = demo.dreamState;
+    if (!d || d.reachedAt) throw new Error('E_WRONG_STATE');
+    if (!Number.isInteger(bal) || bal < 1) throw new Error('E_BAD_AMOUNT');
+    if (demoBalance(memberId) < bal) throw new Error('E_NOT_ENOUGH_BAL');
+    demoAddLedger({ memberId, kind: 'dream_contribution', balDelta: -bal, note: d.title });
+    d.contributions.push({ memberId, bal });
+    if (d.contributions.reduce((a, c) => a + c.bal, 0) >= d.target) {
+      d.reachedAt = new Date().toISOString();
+      demoNotify('dream_reached', { title: d.title }, null);
+    }
+    notifyChange();
+  },
+  async archiveDream() {
+    demo.dreamState = null;
+    notifyChange();
+  },
+  async listHomeCare() {
+    return [...demo.homeCare].sort((a, b) => a.nextDueOn.localeCompare(b.nextDueOn));
+  },
+  async addHomeCare(_familyId, input) {
+    if (!input.title.trim()) throw new Error('E_BAD_TITLE');
+    demo.homeCare.push({ id: `h${Date.now()}`, title: input.title.trim(), icon: input.icon, everyDays: input.everyDays, nextDueOn: input.nextDueOn, lastDoneOn: null });
+    notifyChange();
+  },
+  async doneHomeCare(id) {
+    const h = demo.homeCare.find((x) => x.id === id);
+    if (!h) throw new Error('E_NOT_FOUND');
+    h.lastDoneOn = dayFromNow(0);
+    h.nextDueOn = dayFromNow(h.everyDays);
+    notifyChange();
+  },
+  async removeHomeCare(id) {
+    demo.homeCare = demo.homeCare.filter((x) => x.id !== id);
+    notifyChange();
+  },
+  async kindness() {
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const month = demo.kindnessActs.filter((k) => new Date(k.createdAt).getTime() >= monthStart);
+    const kinds: KindnessSummary['kinds'] = {};
+    for (const k of month) kinds[k.kind] = (kinds[k.kind] ?? 0) + 1;
+    return { month: month.length, total: demo.kindnessActs.length, kinds, recent: demo.kindnessActs.slice(0, 12) };
+  },
+  async logKindness(memberId, kind) {
+    demo.kindnessActs.unshift({ id: `k${Date.now()}`, memberId, kind, createdAt: new Date().toISOString() });
+    notifyChange();
+  },
+  async listSkills() {
+    return demo.skills;
+  },
+  async setSkill(memberId, skillId, status) {
+    const prev = demo.skills.find((s) => s.memberId === memberId && s.skillId === skillId);
+    demo.skills = demo.skills.filter((s) => !(s.memberId === memberId && s.skillId === skillId));
+    if (status) demo.skills.push({ memberId, skillId, status });
+    if (status === 'mastered' && prev?.status !== 'mastered') {
+      const m = demo.members.find((x) => x.id === memberId);
+      demoNotify('skill_mastered', { skill: skillId, name: m?.displayName ?? '' }, null);
     }
     notifyChange();
   },
@@ -1165,6 +1357,102 @@ function makeSupabaseRepo(): Repo {
     },
     async listEvents(familyId) {
       return must(await db.rpc('list_events', { p_family_id: familyId })) as SocialEvent[];
+    },
+    async fairShare(familyId, weekOffset) {
+      return must(await db.rpc('fair_share', { p_family_id: familyId, p_week_offset: weekOffset })) as FairShare;
+    },
+    async logInvisible(memberId, kind, minutes) {
+      must(await db.rpc('log_invisible', { p_member_id: memberId, p_kind: kind, p_minutes: minutes }));
+      notifyChange();
+    },
+    async recentInvisible(familyId, memberId) {
+      const since = new Date(Date.now() - 86_400_000).toISOString();
+      const rows = must(
+        await db
+          .from('invisible_work')
+          .select('id, member_id, kind, minutes, created_at')
+          .eq('family_id', familyId)
+          .eq('member_id', memberId)
+          .gte('created_at', since)
+          .order('created_at', { ascending: false }),
+      );
+      return (rows as any[]).map((w) => ({ id: w.id, memberId: w.member_id, kind: w.kind, minutes: w.minutes, createdAt: w.created_at }));
+    },
+    async undoInvisible(id) {
+      must(await db.rpc('undo_invisible', { p_id: id }));
+      notifyChange();
+    },
+    async markMeeting(familyId) {
+      must(await db.rpc('mark_meeting', { p_family_id: familyId }));
+      notifyChange();
+    },
+    async dream(familyId) {
+      return (must(await db.rpc('dream_status', { p_family_id: familyId })) as Dream | null) ?? null;
+    },
+    async createDream(familyId, title, icon, target) {
+      must(await db.rpc('create_dream', { p_family_id: familyId, p_title: title, p_icon: icon, p_target: target }));
+      notifyChange();
+    },
+    async contributeDream(dreamId, memberId, bal) {
+      must(await db.rpc('contribute_dream', { p_dream_id: dreamId, p_member_id: memberId, p_bal: bal }));
+      notifyChange();
+    },
+    async archiveDream(dreamId) {
+      must(await db.rpc('archive_dream', { p_dream_id: dreamId }));
+      notifyChange();
+    },
+    async listHomeCare(familyId) {
+      const rows = must(
+        await db
+          .from('home_care')
+          .select('id, title, icon, every_days, next_due_on, last_done_on')
+          .eq('family_id', familyId)
+          .is('archived_at', null)
+          .order('next_due_on'),
+      );
+      return (rows as any[]).map((h) => ({
+        id: h.id,
+        title: h.title,
+        icon: h.icon,
+        everyDays: h.every_days,
+        nextDueOn: h.next_due_on,
+        lastDoneOn: h.last_done_on,
+      }));
+    },
+    async addHomeCare(familyId, input) {
+      must(
+        await db.rpc('add_home_care', {
+          p_family_id: familyId,
+          p_title: input.title,
+          p_icon: input.icon,
+          p_every_days: input.everyDays,
+          p_next_due_on: input.nextDueOn,
+        }),
+      );
+      notifyChange();
+    },
+    async doneHomeCare(id) {
+      must(await db.rpc('done_home_care', { p_id: id }));
+      notifyChange();
+    },
+    async removeHomeCare(id) {
+      must(await db.rpc('remove_home_care', { p_id: id }));
+      notifyChange();
+    },
+    async kindness(familyId) {
+      return must(await db.rpc('kindness_summary', { p_family_id: familyId })) as KindnessSummary;
+    },
+    async logKindness(memberId, kind) {
+      must(await db.rpc('log_kindness', { p_member_id: memberId, p_kind: kind }));
+      notifyChange();
+    },
+    async listSkills(familyId) {
+      const rows = must(await db.from('member_skills').select('member_id, skill_id, status').eq('family_id', familyId));
+      return (rows as any[]).map((s) => ({ memberId: s.member_id, skillId: s.skill_id, status: s.status }));
+    },
+    async setSkill(memberId, skillId, status) {
+      must(await db.rpc('set_skill', { p_member_id: memberId, p_skill_id: skillId, p_status: status }));
+      notifyChange();
     },
     async createInvite(familyId) {
       return must(await db.rpc('create_invite', { p_family_id: familyId, p_role: 'parent' })) as string;
