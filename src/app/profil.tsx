@@ -111,6 +111,36 @@ export default function Profil() {
         </Card>
       ) : null}
 
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T variant="bodyBold" style={{ flex: 1 }}>
+            {t('effects')}
+          </T>
+          <Switch
+            value={prefs.effects}
+            onValueChange={(v) => prefs.set({ effects: v })}
+            trackColor={{ true: c.honey, false: c.border }}
+            thumbColor="#FFFFFF"
+            accessibilityLabel={t('effects')}
+          />
+        </Row>
+        <T variant="caption" color="textMuted">
+          {t('effectsHint')}
+        </T>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T variant="bodyBold" style={{ flex: 1 }}>
+            {t('sounds')}
+          </T>
+          <Switch
+            value={prefs.sounds}
+            onValueChange={(v) => prefs.set({ sounds: v })}
+            trackColor={{ true: c.honey, false: c.border }}
+            thumbColor="#FFFFFF"
+            accessibilityLabel={t('sounds')}
+          />
+        </Row>
+      </Card>
+
       {parentView && family ? (
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>

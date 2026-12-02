@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { UiIcon } from '@/components/icons';
+import { Garland } from '@/components/season';
 import { TaskRow } from '@/components/task-row';
 import { Avatar, BalBadge, Button, Card, Empty, Row, Screen, T } from '@/components/ui';
 import { Viz } from '@/components/viz';
@@ -37,6 +38,7 @@ export default function Bugun() {
 
   return (
     <Screen>
+      <Garland />
       <Row style={{ justifyContent: 'space-between' }}>
         <View style={{ flex: 1 }}>
           <T variant="label" color="textMuted">

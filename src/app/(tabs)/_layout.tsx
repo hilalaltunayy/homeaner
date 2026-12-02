@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { UiIcon, type UiIconName } from '@/components/icons';
+import { Snowfall, VizFlyIn } from '@/components/season';
 import { Avatar } from '@/components/ui';
 import { Viz } from '@/components/viz';
 import { useSession } from '@/providers/session';
@@ -27,10 +28,14 @@ const tabs: { name: string; href: '/' | '/gorevler' | '/kavanoz' | '/sosyal' | '
  * zeminle aynı aileden bir renk menüyü içerikle kaynaştırıyor. Ortada Vız oturuyor.
  */
 export default function TabsLayout() {
+  // Sekme değiştikçe kar yeniden yağar
+  const path = usePathname();
   return (
     <Tabs>
       <ChildModeBanner />
       <TabSlot style={{ flex: 1 }} />
+      <Snowfall key={path} />
+      <VizFlyIn />
       <TabList asChild>
         <Bar>
           {/* Sekmeler Bar'ın doğrudan çocuğu olmalı (yoksa kaydolmaz). Sol 3 × 2 = sağ 2 × 3: Vız tam ortada. */}

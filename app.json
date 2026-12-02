@@ -53,6 +53,15 @@
           "cameraPermission": "Çocuğun cihazını kovana bağlamak için QR kod okutmak amacıyla kameraya erişim gerekiyor.",
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
       ]
     ],
     "experiments": {

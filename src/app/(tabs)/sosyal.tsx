@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ScoreCard } from '@/components/score-card';
+import { Garland, SeasonTree, useSeason } from '@/components/season';
 import { Button, Card, ErrorText, Field, Pill, ProgressBar, Row, Screen, T } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -50,8 +51,14 @@ export default function Sosyal() {
 
   return (
     <Screen>
-      <T variant="title">{t('socialTitle')}</T>
-      <T color="textMuted">{t('socialPurpose')}</T>
+      <Garland />
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <T variant="title">{t('socialTitle')}</T>
+          <T color="textMuted">{t('socialPurpose')}</T>
+        </View>
+        <SeasonCorner />
+      </Row>
       <ErrorText message={error ?? (scoreError ? tError(scoreError) : null)} />
       {info ? <T color="mint">{info}</T> : null}
 
@@ -321,3 +328,18 @@ const styles = StyleSheet.create({
   leagueRow: { paddingVertical: 6, paddingHorizontal: 8, borderRadius: Radius.md },
   gap: { height: 1, marginVertical: 4 },
 });
+
+/** Mevsim açıksa köşede dokunulabilir ağaç ve kısa ipucu. */
+function SeasonCorner() {
+  const { season } = useSeason();
+  const { t } = useT();
+  if (!season) return null;
+  return (
+    <View style={{ alignItems: 'center', gap: 2 }}>
+      <SeasonTree size={84} />
+      <T variant="caption" color="textMuted">
+        {t('seasonTapTree')}
+      </T>
+    </View>
+  );
+}
