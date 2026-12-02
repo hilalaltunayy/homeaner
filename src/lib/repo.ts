@@ -5,6 +5,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Lang } from '@/i18n/strings';
 import { translate } from '@/providers/prefs';
 
+import { sandboxPhotoUrl } from '@/components/proof-photo';
+
 import { earnedBadges, localDay, streakFromDays } from './badges';
 import { DEVICE_CODE_ALPHABET, DEVICE_CODE_MINUTES, PIN_RE } from './device-code';
 import { demoAssignments, demoFamily, demoLedger, demoMembers, demoRewards } from './demo-data';
@@ -855,7 +857,7 @@ function makeSupabaseRepo(): Repo {
       const paths = rows
         .filter((r) => r.status === 'submitted')
         .map((r) => latest(r.submissions)?.photo_path)
-        .filter((p): p is string => !!p);
+        .filter((p): p is string => !!p && !sandboxPhotoUrl(p));
       const urls = new Map<string, string>();
       if (paths.length) {
         const signed = await db.storage.from(PROOF_BUCKET).createSignedUrls(paths, 60 * 30);
@@ -863,7 +865,7 @@ function makeSupabaseRepo(): Repo {
       }
       return rows.map((r) => {
         const p = r.status === 'submitted' ? latest(r.submissions)?.photo_path : null;
-        return mapAssignment(r, p ? (urls.get(p) ?? null) : null);
+        return mapAssignment(r, p ? (sandboxPhotoUrl(p) ?? urls.get(p) ?? null) : null);
       });
     },
     async getAssignment(id) {
@@ -873,8 +875,11 @@ function makeSupabaseRepo(): Repo {
       const path = latest(r.submissions)?.photo_path;
       let url: string | null = null;
       if (path) {
-        const signed = await db.storage.from(PROOF_BUCKET).createSignedUrl(path, 60 * 30);
-        url = signed.data?.signedUrl ?? null;
+        url = sandboxPhotoUrl(path);
+        if (!url) {
+          const signed = await db.storage.from(PROOF_BUCKET).createSignedUrl(path, 60 * 30);
+          url = signed.data?.signedUrl ?? null;
+        }
       }
       return mapAssignment(r, url);
     },

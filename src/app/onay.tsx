@@ -1,8 +1,8 @@
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SwipeDeck } from '@/components/swipe-deck';
+import { ProofPhoto } from '@/components/proof-photo';
 import { ChoreTile } from '@/components/task-row';
 import { TopBar } from '@/components/top-bar';
 import { Avatar, BalBadge, Empty, ErrorText, Row, Screen, T } from '@/components/ui';
@@ -69,7 +69,7 @@ export default function Onay() {
                 <View style={styles.card}>
                   <View style={[styles.photo, { backgroundColor: c.honeySoft }]}>
                     {a.photoUrl ? (
-                      <Image source={{ uri: a.photoUrl }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                      <ProofPhoto url={a.photoUrl} style={StyleSheet.absoluteFill} />
                     ) : (
                       <ChoreTile icon={a.icon} size={110} />
                     )}

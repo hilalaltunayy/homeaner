@@ -86,6 +86,19 @@ Amaç ve kurallar: [docs/topluluk-ilkeleri.md](docs/topluluk-ilkeleri.md).
 - **Dost kovanlar, tebrik, ilk 10 ligi:** Ebeveyn Kovan Sözü'nü kabul edince açılır. Lig önbelleği 15 dakikada bir yenilenir (`sosyal-skor`).
 - **Paylaşım kartı:** Kişi adı içermez; şimdilik metin paylaşılır (görsel dışa aktarma telefon derlemesiyle).
 
+## Deneme (demo) aileleri
+
+Canlı veritabanında, gerçek kullanıcılardan yalıtılmış 10 demo kovan vardır (`families.sandbox = true`):
+ayrı lig, ayrı dost kodu alanı, ayrı takma ad alanı. Giriş bilgileri yalnızca yerel `demo-hesaplar.local.md` dosyasındadır (GitHub'a gitmez).
+
+| Komut (Supabase SQL) | Ne yapar |
+|---|---|
+| `select seed_sandbox('<şifre>');` | 10 aileyi 1–4 haftalık geçmişle üretir |
+| `select check_sandbox();` | Kovan Puanı, doğrulama, kavanoz, seri, rozet, etkinlik, birlikte hedef ve ligi bağımsız yeniden hesaplar; `failures` boş olmalı |
+| `select purge_sandbox();` | Tüm demo aileleri ve hesapları siler (**yayından önce çalıştırılmalı**) |
+
+Demo görevlerin fotoğraf dosyası yoktur; uygulama "Demo fotoğraf" yer tutucusu gösterir.
+
 ## Plan sınırları
 
 | | Ücretsiz | Deneme (7 gün, yıllık plan) | Aile+ |

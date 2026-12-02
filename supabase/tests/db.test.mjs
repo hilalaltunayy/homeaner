@@ -903,6 +903,69 @@ await test('Sosyal alanı kapatmak: dostluk, kod, takma ad ve lig kaydı silinir
   await expectError(as(U.burak, `select request_friend($1, $2)`, [famB, codeC]), 'E_INVALID_HIVE_CODE');
 });
 
+// --- Deneme (sandbox) aileleri: üretim, yalıtım, bağımsız doğrulama, temizlik ---------------
+await test('Deneme aileleri: kullanıcılar üretemez, silemez, doğrulayamaz', async () => {
+  await expectError(as(S.cem, `select seed_sandbox('deneme-sifresi-123')`), 'permission denied');
+  await expectError(as(S.cem, `select purge_sandbox()`), 'permission denied');
+  await expectError(as(S.cem, `select check_sandbox()`), 'permission denied');
+  await expectError(as(S.cem, `update families set sandbox = true where id = $1`, [famC]), 'permission denied');
+});
+
+let sandboxSummary;
+await test('Deneme aileleri: 10 aile, 2–5 kişi, 1–4 haftalık geçmişle üretilir', async () => {
+  await expectError(admin(`select seed_sandbox('kisa')`), 'E_BAD_PASSWORD');
+  sandboxSummary = await val(admin(`select seed_sandbox('deneme-sifresi-123')`));
+  assert(sandboxSummary.length === 10, `10 aile bekleniyordu: ${sandboxSummary.length}`);
+  const sizes = sandboxSummary.map((f) => Number(f.members));
+  assert(Math.min(...sizes) === 2 && Math.max(...sizes) === 5, `aile büyüklükleri 2–5: ${sizes}`);
+  assert(sandboxSummary.every((f) => Number(f.approved) > 0), 'her ailenin onaylanmış görevi olmalı');
+  await expectError(admin(`select seed_sandbox('deneme-sifresi-123')`), 'E_SANDBOX_EXISTS');
+});
+
+await test('Deneme aileleri: bağımsız yeniden hesaplama her sayıyla birebir uyuşur', async () => {
+  const r = await val(admin(`select check_sandbox()`));
+  assert(r.families === 10 && r.checks > 200, `yeterli kontrol yapılmalı: ${JSON.stringify({ f: r.families, c: r.checks })}`);
+  assert(r.failures.length === 0, `uyuşmayanlar: ${JSON.stringify(r.failures.slice(0, 5))}`);
+});
+
+await test('Deneme aileleri: gerçek, sahte onaya benzer durumlar içerir (doğrulanmayan görevler var)', async () => {
+  const reasons = (await admin(`select verify_reason, count(*)::int n from task_assignments a join families f on f.id = a.family_id
+    where f.sandbox and a.status = 'approved' group by 1`)).rows;
+  const by = Object.fromEntries(reasons.map((x) => [x.verify_reason ?? 'ok', x.n]));
+  assert(by.ok > 0 && by.no_photo > 0 && by.self_approved > 0, JSON.stringify(by));
+  const sandboxLeague = await one(admin(`select count(*)::int n from family_week_scores s join families f on f.id = s.family_id where f.sandbox and s.ranked`));
+  assert(sandboxLeague.n >= 5, `ligde yeterli demo aile olmalı: ${sandboxLeague.n}`);
+});
+
+await test('Yalıtım: gerçek kovan demo aileleri ligde, dost kodunda ve takma adda görmez', async () => {
+  await as(S.cem, `select save_social($1, 'Güneş Kovanı', true, true)`, [famC]); // demo adıyla aynı ad gerçek dünyada serbest
+  const l = await val(as(S.cem, `select league_table($1)`, [famC]));
+  const sandboxAliases = (await admin(`select league_alias from families where sandbox`)).rows.map((x) => x.league_alias);
+  assert(!l.top.some((x) => sandboxAliases.includes(x.alias) && !x.me), `gerçek lig demo aile içermemeli: ${JSON.stringify(l.top)}`);
+  const demoCode = await val(admin(`select hive_code from families where sandbox order by created_at limit 1`));
+  await expectError(as(S.cem, `select request_friend($1, $2)`, [famC, demoCode]), 'E_INVALID_HIVE_CODE');
+});
+
+await test('Yalıtım: demo kovanın ligi yalnızca demo aileleri içerir', async () => {
+  const owner = await one(admin(`select m.user_id, f.id from families f join family_members m on m.family_id = f.id and m.role = 'owner'
+    where f.sandbox and f.visibility = 'league' order by f.created_at limit 1`));
+  const l = await val(as(owner.user_id, `select league_table($1)`, [owner.id]));
+  const real = (await admin(`select league_alias from families where not sandbox and social_consent_at is not null`)).rows.map((x) => x.league_alias);
+  assert(l.top.length > 0 && l.top.length <= 10, `ilk 10: ${l.top.length}`);
+  assert(!l.top.some((x) => real.includes(x.alias) && !sandboxSummary.some((s) => s.alias === x.alias)), 'demo lig gerçek aile içermemeli');
+  const demoMembers = (await as(owner.user_id, `select family_id from family_members`)).rows;
+  assert(demoMembers.every((x) => x.family_id === owner.id), 'demo ebeveyn yalnızca kendi kovanını görür');
+});
+
+await test('Temizlik: tüm demo aileler, hesaplar ve kayıtlar silinir; defter kuralı geri gelir', async () => {
+  const n = await val(admin(`select purge_sandbox()`));
+  assert(n === 10, `10 aile silinmeli: ${n}`);
+  assert((await val(admin(`select count(*)::int from families where sandbox`))) === 0, 'demo aile kalmamalı');
+  assert((await val(admin(`select count(*)::int from auth.users where email like '%.homeaner.test'`))) === 0, 'demo hesap kalmamalı');
+  const any = await val(admin(`select id from ledger_entries limit 1`));
+  await expectError(admin(`update ledger_entries set bal_delta = 1 where id = $1`, [any]), 'değiştirilemez');
+});
+
 // --- Rapor ----------------------------------------------------------------------------------
 const failed = results.filter((r) => !r.ok);
 for (const r of results) console.log(`${r.ok ? '✓' : '✗'} ${r.name}${r.ok ? '' : `\n    → ${r.err}`}`);

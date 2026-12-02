@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
+import { ProofPhoto } from '@/components/proof-photo';
 import { ChoreTile } from '@/components/task-row';
 import { TopBar } from '@/components/top-bar';
 import { Avatar, BalBadge, Button, Card, ErrorText, Field, Pill, Row, Screen, T } from '@/components/ui';
@@ -126,7 +126,7 @@ export default function GorevDetay() {
         ) : null}
       </Card>
 
-      {a.photoUrl ? <Image source={{ uri: a.photoUrl }} style={styles.photo} contentFit="cover" accessibilityLabel={t('taskTitle')} /> : null}
+      {a.photoUrl ? <ProofPhoto url={a.photoUrl} style={styles.photo} label={t('taskTitle')} /> : null}
 
       {checking || a.ai ? (
         <Card tone="soft">
