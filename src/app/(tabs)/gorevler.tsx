@@ -23,12 +23,15 @@ export default function Gorevler() {
   const { family, members, isParent, acting } = useSession();
   const fid = family!.id;
   const [filter, setFilter] = useState('open');
+  // Varsayılan: en yeni (bugün) üstte
+  const [order, setOrder] = useState<'newest' | 'oldest'>('newest');
   const { data, error } = useQuery(() => repo.listAssignments(fid), [fid]);
   const byId = Object.fromEntries(members.map((m) => [m.id, m]));
   const f = filters.find((x) => x.key === filter)!;
   const visible = (data ?? [])
     .filter(f.test)
-    .filter((a) => isParent || a.assigneeId === acting?.id || a.status === 'open');
+    .filter((a) => isParent || a.assigneeId === acting?.id || a.status === 'open')
+    .sort((x, y) => (order === 'newest' ? -1 : 1) * (new Date(x.dueAt).getTime() - new Date(y.dueAt).getTime()));
 
   return (
     <Screen>
@@ -40,6 +43,10 @@ export default function Gorevler() {
         {filters.map((x) => (
           <Chip key={x.key} label={t(x.label)} selected={filter === x.key} onPress={() => setFilter(x.key)} />
         ))}
+      </Row>
+      <Row style={{ flexWrap: 'wrap' }}>
+        <Chip icon="arrow-down" label={t('sortNewest')} selected={order === 'newest'} onPress={() => setOrder('newest')} />
+        <Chip icon="arrow-up" label={t('sortOldest')} selected={order === 'oldest'} onPress={() => setOrder('oldest')} />
       </Row>
       {filter === 'pool' && visible.length ? <Button variant="secondary" label={t('openPool')} icon="albums-outline" onPress={() => router.push('/ortada')} /> : null}
       <ErrorText message={error} />

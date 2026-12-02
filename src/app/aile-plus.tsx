@@ -3,13 +3,14 @@
  * Fiyatlar mağazadan gelir (ülkenin parasıyla). Abonelik koşulları ve gizlilik bağlantıları Apple için zorunludur.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { getLocales } from 'expo-localization';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { LegalLinks } from '@/components/legal-links';
 import { TopBar } from '@/components/top-bar';
 import { Button, Card, ErrorText, Pill, Row, Screen, T } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
-import { PLAN_LIMITS } from '@/lib/plan';
+import { currencyFor, formatPrice, LIST_PRICES, PLAN_LIMITS, yearlySaving } from '@/lib/plan';
 import { buyPlan, initPurchases, loadPlans, manageSubscription, purchaseSupport, restorePurchases, type Plan } from '@/lib/purchases';
 import { repo, useQuery } from '@/lib/repo';
 import { useT } from '@/providers/prefs';
@@ -29,6 +30,8 @@ export default function AilePlus() {
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const allowed = isParent && !isChildDevice;
+  // 1) Cihazın bölgesi (her yerde)  2) App Store hesabının ülkesi (gerçek telefonda, RevenueCat fiyatı)
+  const currency = currencyFor(getLocales()[0] ?? {});
 
   useEffect(() => {
     if (!allowed || support !== 'ok') return;
@@ -137,30 +140,25 @@ export default function AilePlus() {
           {!ent.willRenew ? <Pill label={t('paywallWillNotRenew')} fg={c.coral} bg={c.coralSoft} /> : null}
           {support === 'ok' ? <Button variant="secondary" label={t('paywallManage')} icon="settings-outline" onPress={() => manageSubscription().catch(() => undefined)} /> : null}
         </Card>
-      ) : support !== 'ok' ? (
-        <Card tone="soft">
-          <T color="textMuted" testID="paywall-unavailable">
-            {t(unavailable[support] as 'paywallWeb')}
-          </T>
-        </Card>
-      ) : plans === null ? (
-        <T color="textMuted">…</T>
-      ) : plans.length === 0 ? (
-        <T color="textMuted">{t('paywallUnavailable')}</T>
       ) : (
-        <>
-          {plans.map((p) => (
-            <Card key={p.id} style={{ gap: 6 }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <T variant="bodyBold">{p.kind === 'monthly' ? t('paywallMonthly') : t('paywallYearly')}</T>
-                {p.kind === 'yearly' ? <Pill label={t('paywallBest')} fg={c.onHoney} bg={c.honey} /> : null}
-              </Row>
-              <T variant="heading">{t(p.kind === 'monthly' ? 'paywallPerMonth' : 'paywallPerYear', { price: p.price })}</T>
-              <Button label={t('paywallBuy')} onPress={() => buy(p)} loading={busy === p.id} disabled={busy !== null || pending} />
-            </Card>
-          ))}
-        </>
+        <PlanCards
+          plans={
+            support === 'ok' && plans && plans.length > 0
+              ? plans.map((p) => ({ id: p.id, kind: p.kind, price: p.price, plan: p as Plan | null }))
+              : (['monthly', 'yearly'] as const).map((kind) => ({ id: kind, kind, price: formatPrice(LIST_PRICES[currency][kind], currency, locale), plan: null }))
+          }
+          fromStore={support === 'ok' && !!plans && plans.length > 0}
+          currency={currency}
+          busy={busy}
+          pending={pending}
+          onBuy={buy}
+        />
       )}
+      {!ent?.active && support !== 'ok' ? (
+        <T variant="caption" color="textMuted" testID="paywall-unavailable">
+          {t(unavailable[support] as 'paywallWeb')}
+        </T>
+      ) : null}
 
       {pending ? <T color="textMuted">{t('paywallPending')}</T> : null}
       {info ? <T color="mint">{info}</T> : null}
@@ -172,5 +170,31 @@ export default function AilePlus() {
       </T>
       <LegalLinks />
     </Screen>
+  );
+}
+
+type ShownPlan = { id: string; kind: 'monthly' | 'yearly'; price: string; plan: Plan | null };
+
+function PlanCards({ plans, fromStore, currency, busy, pending, onBuy }: { plans: ShownPlan[]; fromStore: boolean; currency: string; busy: string | null; pending: boolean; onBuy: (p: Plan) => void }) {
+  const c = useTheme();
+  const { t } = useT();
+  return (
+    <>
+      {plans.map((p) => (
+        <Card key={p.id} style={{ gap: 6 }} >
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T variant="bodyBold">{p.kind === 'monthly' ? t('paywallMonthly') : t('paywallYearly')}</T>
+            {p.kind === 'yearly' ? <Pill label={`${t('paywallBest')} · ${t('paywallSave', { n: yearlySaving(currency as 'EUR') })}`} fg={c.onHoney} bg={c.honey} /> : null}
+          </Row>
+          <T variant="heading" testID={`price-${p.kind}`}>
+            {t(p.kind === 'monthly' ? 'paywallPerMonth' : 'paywallPerYear', { price: p.price })}
+          </T>
+          <Button label={t('paywallBuy')} onPress={() => p.plan && onBuy(p.plan)} loading={busy === p.id} disabled={!p.plan || busy !== null || pending} />
+        </Card>
+      ))}
+      <T variant="caption" color="textMuted" testID="price-source">
+        {fromStore ? t('paywallPriceStore') : t('paywallPriceEstimate', { currency })}
+      </T>
+    </>
   );
 }

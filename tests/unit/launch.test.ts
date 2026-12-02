@@ -102,3 +102,31 @@ describe('Hesabı silme', () => {
     expect(sql).toContain('grant execute on function public.delete_account_data(uuid) to service_role');
   });
 });
+
+describe('Bölgeye göre fiyat', () => {
+  it('ülkeden para birimi: Türkiye TL, Almanya/Avusturya euro, ABD dolar, İngiltere sterlin, İsviçre frank, Norveç/İsveç kron', async () => {
+    const { currencyFor } = await import('@/lib/plan');
+    expect(currencyFor({ regionCode: 'TR' })).toBe('TRY');
+    expect(currencyFor({ regionCode: 'DE' })).toBe('EUR');
+    expect(currencyFor({ regionCode: 'AT' })).toBe('EUR');
+    expect(currencyFor({ regionCode: 'US' })).toBe('USD');
+    expect(currencyFor({ regionCode: 'GB' })).toBe('GBP');
+    expect(currencyFor({ regionCode: 'CH' })).toBe('CHF');
+    expect(currencyFor({ regionCode: 'NO' })).toBe('NOK');
+    expect(currencyFor({ regionCode: 'SE' })).toBe('SEK');
+  });
+  it('ülke yoksa cihaz para birimi, o da yoksa dil; bilinmeyen yerde dolar', async () => {
+    const { currencyFor } = await import('@/lib/plan');
+    expect(currencyFor({ regionCode: null, currencyCode: 'CHF' })).toBe('CHF');
+    expect(currencyFor({ languageCode: 'tr' })).toBe('TRY');
+    expect(currencyFor({ languageCode: 'de' })).toBe('EUR');
+    expect(currencyFor({ regionCode: 'JP', currencyCode: 'JPY', languageCode: 'ja' })).toBe('USD');
+  });
+  it('fiyat yerel biçimde yazılır; yıllık plan aylığa göre ucuz', async () => {
+    const { formatPrice, LIST_PRICES, yearlySaving } = await import('@/lib/plan');
+    expect(formatPrice(79.99, 'TRY', 'tr-TR')).toContain('79,99');
+    expect(formatPrice(3.99, 'EUR', 'de-DE')).toMatch(/3,99\s?€/);
+    expect(formatPrice(3.99, 'USD', 'en-US')).toBe('$3.99');
+    for (const c of Object.keys(LIST_PRICES) as (keyof typeof LIST_PRICES)[]) expect(yearlySaving(c)).toBeGreaterThan(20);
+  });
+});

@@ -65,11 +65,11 @@ App Store, **Gizlilik Politikası URL'si** ve **Destek URL'si** ister.
 
 ### 6. Vız (yapay zekâ) anahtarı: nasıl eklenir
 Vız fotoğraf kontrolü ve sohbet `ai-gateway` fonksiyonundan geçer. Anahtar yalnızca sunucuda durur; uygulamada hiçbir anahtar yoktur.
-- [ ] console.anthropic.com > **API Keys** > yeni anahtar (adı `homeaner-viz`). Anahtarı kimseyle paylaşma
-- [ ] Aynı sitede **Limits** bölümünden aylık harcama limiti koy (öneri: 5 USD ile başla)
-- [ ] Supabase > **Edge Functions > Secrets > Add**: ad `ANTHROPIC_API_KEY`, değer az önceki anahtar
+- [x] console.anthropic.com > **API Keys** > yeni anahtar (adı `homeaner-viz`). Anahtarı kimseyle paylaşma
+- [x] Aynı sitede **Limits** bölümünden aylık harcama limiti koy (öneri: 5 USD ile başla)
+- [x] Supabase > **Edge Functions > Secrets > Add**: ad `ANTHROPIC_API_KEY`, değer az önceki anahtar
 - [ ] İstersen: `AI_FREE_DAILY_BUDGET_USD` (ücretsiz ailelerin toplam günlük bütçesi, varsayılan 0.5) ve `AI_MODEL` (varsayılan `claude-haiku-5-5`)
-- [ ] `.env`'de `EXPO_PUBLIC_VIZ_ENABLED=1` olsun. **Anahtar girilmeden bu 1 ise** görev kanıtlarında Vız bir süre "bakıyor" görünür ve sonuç gelmez; anahtarı girene kadar boş bırak
+- [x] `.env`'de `EXPO_PUBLIC_VIZ_ENABLED=1` (açık)
 - [ ] Deneme: bir görev için fotoğraf gönder; ebeveyn ekranında Vız notu görünmeli. Harcamayı `ai_usage` tablosundan (Supabase > Table editor) izle
 
 ### 7. Supabase'i canlıya hazırla

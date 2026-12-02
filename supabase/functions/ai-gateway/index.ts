@@ -5,6 +5,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk';
 import { encodeBase64 } from 'jsr:@std/encoding/base64';
 
 import { adminClient, corsHeaders, json, userClient } from '../_shared/clients.ts';
+import { buildVizContext } from '../_shared/viz-context.ts';
 
 const MODEL = Deno.env.get('AI_MODEL') ?? 'claude-haiku-5-5';
 // Claude Haiku 5.5 fiyatı ($ / 1M token). Model değişirse güncellenmeli.
@@ -50,7 +51,9 @@ Kurallar:
 - Yaşa uygun olmayan ya da tehlikeli görevler önerme (küçük çocuğa ocak, ütü, kesici alet gibi).
 - Ceza yerine teşviki öner; ama ailenin kararına saygı göster.
 - Bal veremez, bal alamaz, görevi kendin onaylayamazsın. Bunları ebeveyn yapar.
-- Aile bilgileri aşağıda verilir; bunun dışında kişi hakkında bilgi uydurma.`;
+- Aile bilgileri ve son 45 günün görev geçmişi aşağıda verilir. "Kim ne yaptı", "bu hafta kim kaç görev yaptı" gibi soruları bu kayıtlara bakarak tarih tarih, isim isim cevapla.
+- Kayıtta olmayan bir şeyi uydurma; o gün kayıt yoksa bunu açıkça söyle.
+- Sayıları kayıtlardan say; tahmin etme.`;
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
@@ -178,24 +181,36 @@ async function chat(req: Request, familyId: string, messages: ChatMessage[], lan
   const quota = await checkQuota(familyId, 'messages');
   if (!quota.ok) return quotaError(quota);
 
-  const [{ data: members }, { data: open }] = await Promise.all([
-    db.from('family_members').select('display_name, role, birth_year').eq('family_id', familyId),
+  const since = new Date(Date.now() - 45 * 86_400_000).toISOString();
+  const [{ data: fam }, { data: members }, { data: balances }, { data: history }] = await Promise.all([
+    db.from('families').select('timezone').eq('id', familyId).maybeSingle(),
+    db.from('family_members').select('id, display_name, role, birth_year, archived_at').eq('family_id', familyId),
+    db.from('member_balances').select('member_id, bal').eq('family_id', familyId),
     db
       .from('task_assignments')
-      .select('status, due_at, family_members(display_name), tasks(title)')
+      .select('status, due_at, approved_at, assignee_id, tasks(title, bal_value)')
       .eq('family_id', familyId)
-      .in('status', ['assigned', 'in_progress', 'submitted', 'expired'])
-      .limit(40),
+      .or(`due_at.gte.${since},approved_at.gte.${since}`)
+      .order('due_at', { ascending: false })
+      .limit(500),
   ]);
-  const year = new Date().getFullYear();
-  const context =
-    `Kovan: ${family.name}\nÜyeler:\n` +
-    (members ?? [])
-      .map((m) => `- ${m.display_name} (${m.role}${m.birth_year ? `, ${year - m.birth_year} yaş` : ''})`)
-      .join('\n') +
-    `\nAçık görevler:\n` +
+  const context = buildVizContext({
+    familyName: family.name,
+    timezone: fam?.timezone ?? 'Europe/Istanbul',
+    now: new Date(),
     // deno-lint-ignore no-explicit-any
-    ((open ?? []) as any[]).map((a) => `- ${a.tasks?.title} → ${a.family_members?.display_name} (${a.status}, son: ${a.due_at})`).join('\n');
+    members: (members ?? []) as any[],
+    balances: Object.fromEntries((balances ?? []).map((b: { member_id: string; bal: number }) => [b.member_id, b.bal])),
+    // deno-lint-ignore no-explicit-any
+    assignments: ((history ?? []) as any[]).map((a) => ({
+      status: a.status,
+      due_at: a.due_at,
+      approved_at: a.approved_at,
+      assignee_id: a.assignee_id,
+      title: a.tasks?.title ?? null,
+      bal: a.tasks?.bal_value ?? null,
+    })),
+  });
 
   const response = await anthropic.messages.create({
     model: MODEL,

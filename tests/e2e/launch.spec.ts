@@ -34,6 +34,10 @@ test.describe('Yayın hazırlığı', () => {
     await page.getByRole('button', { name: 'Aile+’yı keşfet' }).click();
     await expect(page.getByText('Vız ile ayda 200 fotoğraf kontrolü (ücretsizde 3)')).toBeVisible();
     await expect(page.getByText('Vız ile ayda 300 sohbet mesajı (ücretsizde 10)')).toBeVisible();
+    await expect(page.getByTestId('price-monthly')).toContainText('79,99');
+    await expect(page.getByTestId('price-yearly')).toContainText('599,99');
+    await expect(page.getByTestId('price-source')).toContainText('TRY');
+    await expect(page.getByRole('button', { name: 'Aile+ ol' }).first()).toBeDisabled();
     await expect(page.getByTestId('paywall-unavailable')).toContainText('iOS ve Android');
     await expect(page.getByText(/24 saat önce iptal edilmezse/)).toBeVisible();
     await expect(page.getByTestId('legal-link-terms').last()).toBeVisible();
@@ -69,4 +73,15 @@ test.describe('Yayın hazırlığı', () => {
     await expect(page.getByText('Bildirimin alındı')).toBeVisible();
     await expect(page.getByTestId('report-panel')).toHaveCount(0);
   });
+});
+
+test('görevler: en yeni üstte; seçiciyle eskiden yeniye çevrilir', async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole('tab', { name: 'Görevler' }).click();
+  const firstTitle = async () => (await page.getByTestId('task-row').filter({ visible: true }).first().innerText()).trim();
+  const newestFirst = await firstTitle();
+  await page.getByRole('button', { name: 'Eskiden yeniye' }).click();
+  await expect.poll(firstTitle).not.toBe(newestFirst);
+  await page.getByRole('button', { name: 'Yeniden eskiye' }).click();
+  await expect.poll(firstTitle).toBe(newestFirst);
 });

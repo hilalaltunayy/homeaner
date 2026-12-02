@@ -28,7 +28,7 @@ export function TaskRow({ a, assignee }: { a: Assignment; assignee?: Member }) {
     <Card onPress={() => router.push({ pathname: '/gorev/[id]', params: { id: a.id } })}>
       <Row gap={Spacing.md}>
         <ChoreTile icon={a.icon} />
-        <View style={styles.body}>
+        <View testID="task-row" style={styles.body}>
           <T variant="bodyBold" numberOfLines={2}>
             {a.title}
           </T>

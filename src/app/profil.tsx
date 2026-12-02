@@ -29,6 +29,7 @@ export default function Profil() {
   const prefs = usePrefs();
   const { me, acting, family, isDemo, inChildMode, isChildDevice, signOut, setPenalties } = useSession();
   const fid = family?.id ?? '';
+  const { data: plus } = useQuery(() => (fid ? repo.entitlement(fid) : Promise.resolve(null)), [fid]);
   const { data: pinned } = useQuery(() => (fid ? repo.membersWithPin(fid) : Promise.resolve([])), [fid]);
   if (!me || !acting) return null;
   const parentView = isParentRole(me.role) && !inChildMode;
@@ -63,11 +64,22 @@ export default function Profil() {
           <Row>
             <Ionicons name="star" size={20} color={c.onHoney} />
             <T variant="heading" style={{ color: c.onHoney }}>
-              {t('plusTitle')}
+              {plus?.active ? t('paywallPlusOn') : t('plusTitle')}
             </T>
           </Row>
-          <T style={{ color: c.onHoney }}>{t('plusBody')}</T>
-          <Button variant="secondary" label={t('plusCta')} icon="arrow-forward" onPress={() => router.push('/aile-plus')} />
+          {plus?.active ? (
+            <>
+              <T style={{ color: c.onHoney }} testID="plus-on">
+                {t('paywallPlusOnBody')}
+              </T>
+              <Button variant="secondary" label={t('paywallDetails')} icon="arrow-forward" onPress={() => router.push('/aile-plus')} />
+            </>
+          ) : (
+            <>
+              <T style={{ color: c.onHoney }}>{t('plusBody')}</T>
+              <Button variant="secondary" label={t('plusCta')} icon="arrow-forward" onPress={() => router.push('/aile-plus')} />
+            </>
+          )}
         </Card>
       ) : null}
 

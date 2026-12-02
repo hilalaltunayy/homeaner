@@ -786,6 +786,14 @@ const tr = {
   report_spam: 'Spam',
   report_other: 'Diğer',
   reportSent: 'Bildirimin alındı. İnceleyeceğiz, teşekkürler.',
+  paywallPriceStore: 'Fiyatlar App Store hesabının ülkesine göre gösterilir.',
+  paywallPriceEstimate: 'Bölgene göre fiyat ({currency}). Kesin fiyat satın alırken App Store’da görünür.',
+  paywallSave: '%{n} tasarruf',
+  paywallPlusOn: 'Aile+ açık',
+  paywallPlusOnBody: 'Kovanın Aile+ ayrıcalıklarından yararlanıyor.',
+  paywallDetails: 'Ayrıntılar',
+  sortNewest: 'Yeniden eskiye',
+  sortOldest: 'Eskiden yeniye',
 };
 
 export type StringKey = keyof typeof tr;
@@ -1555,6 +1563,14 @@ const en: Dict = {
   report_spam: 'Spam',
   report_other: 'Other',
   reportSent: 'Your report was received. We will review it, thank you.',
+  paywallPriceStore: 'Prices are shown for your App Store country.',
+  paywallPriceEstimate: 'Price for your region ({currency}). The exact price appears in the App Store at checkout.',
+  paywallSave: 'Save {n}%',
+  paywallPlusOn: 'Family+ is on',
+  paywallPlusOnBody: 'Your hive enjoys Family+ benefits.',
+  paywallDetails: 'Details',
+  sortNewest: 'Newest first',
+  sortOldest: 'Oldest first',
 };
 
 const de: Dict = {
@@ -2321,6 +2337,14 @@ const de: Dict = {
   report_spam: 'Spam',
   report_other: 'Sonstiges',
   reportSent: 'Deine Meldung ist eingegangen. Wir prüfen sie, danke.',
+  paywallPriceStore: 'Preise gelten für das Land deines App-Store-Kontos.',
+  paywallPriceEstimate: 'Preis für deine Region ({currency}). Der genaue Preis erscheint beim Kauf im App Store.',
+  paywallSave: '{n} % sparen',
+  paywallPlusOn: 'Familie+ ist aktiv',
+  paywallPlusOnBody: 'Dein Stock nutzt die Vorteile von Familie+.',
+  paywallDetails: 'Details',
+  sortNewest: 'Neueste zuerst',
+  sortOldest: 'Älteste zuerst',
 };
 
 export const dictionaries = { tr, en, de } as const;
