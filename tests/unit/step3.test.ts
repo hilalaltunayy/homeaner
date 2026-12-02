@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { dictionaries, type Lang } from '@/i18n/strings';
 import { translate } from '@/i18n/translate';
 import { NOTIFICATION_KINDS, notificationText, timeAgo } from '@/lib/notification-text';
-import { isoDay, nextOccurrence, parseTime, repeatKind } from '@/lib/repeat';
+import { customDue, formatTimeInput, isoDay, nextOccurrence, normalizeTime, parseTime, repeatKind } from '@/lib/repeat';
 
 describe('tekrarlayan görev hesabı', () => {
   // 2 Aralık 2026 Çarşamba 10:00 (yerel saat)
@@ -48,7 +48,7 @@ describe('tekrarlayan görev hesabı', () => {
 });
 
 describe('bildirim metinleri', () => {
-  const sample = { title: 'Odanı topla', bal: 15, name: 'Ali', note: 'Sandalye', badge: 'first_task' };
+  const sample = { title: 'Odanı topla', bal: 15, name: 'Ali', note: 'Sandalye', badge: 'first_task', cheer: 'bravo', event: 'december_2026' };
 
   it('her bildirim türünün üç dilde başlığı var ve yer tutucular dolar', () => {
     for (const lang of Object.keys(dictionaries) as Lang[]) {
@@ -64,7 +64,7 @@ describe('bildirim metinleri', () => {
 
   it('veritabanındaki bildirim türleri ile uygulamadakiler aynı', () => {
     // En son göçteki kural geçerlidir
-    const sql = readFileSync(path.resolve(__dirname, '../../supabase/migrations/20261201090000_jar_rewards_goals.sql'), 'utf8');
+    const sql = readFileSync(path.resolve(__dirname, '../../supabase/migrations/20261202090000_social.sql'), 'utf8');
     const start = sql.indexOf('add constraint notifications_kind_check check (kind in (');
     const block = sql.slice(start, sql.indexOf('))', start));
     const dbKinds = [...block.matchAll(/'(\w+)'/g)].map((m) => m[1]).sort();
@@ -84,5 +84,25 @@ describe('bildirim metinleri', () => {
     expect(timeAgo(new Date(now - 5 * 60_000).toISOString(), t, now)).toBe('5 dk önce');
     expect(timeAgo(new Date(now - 3 * 3_600_000).toISOString(), t, now)).toBe('3 sa önce');
     expect(timeAgo(new Date(now - 2 * 86_400_000).toISOString(), t, now)).toBe('2 gün önce');
+  });
+});
+
+describe('elle saat girme', () => {
+  const now = new Date(2026, 11, 2, 10, 0);
+
+  it('yazarken iki noktayı kendisi koyar', () => {
+    expect(['1', '18', '183', '1830', '930', '0905', 'a1b8'].map(formatTimeInput)).toEqual(['1', '18', '18:3', '18:30', '9:30', '09:05', '18']);
+  });
+  it('saati tamamlar, geçersizi reddeder', () => {
+    expect(normalizeTime('9:30')).toBe('09:30');
+    expect(normalizeTime('24:00')).toBeNull();
+    expect(normalizeTime('18:3')).toBeNull();
+  });
+  it('seçilen gün ve saat; geçmiş saat kabul edilmez', () => {
+    const d = customDue(2, '17:45', now)!;
+    expect([d.getDate(), d.getHours(), d.getMinutes()]).toEqual([4, 17, 45]);
+    expect(customDue(0, '09:59', now)).toBeNull();
+    expect(customDue(0, '10:01', now)).not.toBeNull();
+    expect(customDue(1, '', now)).toBeNull();
   });
 });

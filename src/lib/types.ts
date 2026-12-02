@@ -1,5 +1,7 @@
 /** Uygulama genelindeki alan tipleri. Veritabanı şemasıyla birebir eşleşir (supabase/migrations). */
 
+import type { ChallengeTheme, CheerKind, VerifyReason } from './social';
+
 export type MemberRole = 'owner' | 'parent' | 'teen' | 'child' | 'helper';
 
 export type AssignmentStatus =
@@ -76,7 +78,12 @@ export type NotificationKind =
   | 'reward_rejected'
   | 'bonus_received'
   | 'badge_earned'
-  | 'goal_reached';
+  | 'goal_reached'
+  | 'friend_request'
+  | 'friend_accepted'
+  | 'hive_cheer'
+  | 'challenge_invite'
+  | 'event_completed';
 
 export type AppNotification = {
   id: string;
@@ -149,6 +156,67 @@ export type BadgeId =
   | 'goal_reached';
 
 export type EarnedBadge = { memberId: string; badge: BadgeId; earnedAt: string };
+
+/** Kovan Puanı: bu hafta, geçen hafta ve başka ailelerin gördüğü doğrulanmış puan. */
+export type FamilyScore = {
+  score: number;
+  previous: number;
+  done: number;
+  missed: number;
+  completion: number;
+  participation: number;
+  activeDays: number;
+  verifiedScore: number;
+  verifiedDone: number;
+  ranked: boolean;
+  unverified: Partial<Record<VerifyReason, number>>;
+};
+
+export type Friend = {
+  linkId: string;
+  familyId: string;
+  alias: string;
+  status: 'pending' | 'accepted';
+  incoming: boolean;
+  score: number | null;
+  /** Bu hafta bu dosta gönderdiğimiz tebrikler */
+  sent: CheerKind[];
+};
+
+export type SocialOverview = {
+  enabled: boolean;
+  alias: string | null;
+  league: boolean;
+  code: string | null; // sadece ebeveyn görür
+  cheers: Partial<Record<CheerKind, number>>;
+  friends: Friend[];
+};
+
+export type LeagueRow = { position: number; alias: string; score: number; me: boolean };
+export type League = { total: number; top: LeagueRow[]; me: LeagueRow | null };
+
+export type Challenge = {
+  id: string;
+  theme: ChallengeTheme;
+  target: number;
+  endsAt: string;
+  mine: boolean;
+  status: 'invited' | 'joined';
+  shared: boolean;
+  progress: number;
+  ours: number;
+  partners: string[];
+};
+
+export type SocialEvent = {
+  id: string;
+  startsOn: string;
+  endsOn: string;
+  target: number;
+  active: boolean;
+  progress: number;
+  earned: boolean;
+};
 
 export type NewTaskInput = {
   title: string;

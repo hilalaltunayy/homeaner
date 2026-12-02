@@ -56,6 +56,12 @@ try {
   if (health.status === 200) ok('Supabase projesine ulaşıldı ve anahtar kabul edildi');
   else fail(`Projeye ulaşılamadı ya da anahtar reddedildi (HTTP ${health.status}). URL ve anahtarı kontrol et.`);
 
+  // Uygulamanın kovanı yüklediği sorgu: iki tablo arasında birden çok bağ varsa PostgREST hata verir (PGRST201)
+  const embed = await get('/rest/v1/family_members?select=*,families!family_members_family_id_fkey(*)&limit=1');
+  // Giriş yapmamışken 401 / 42501 beklenir (kurallar çalışıyor); önemli olan sorgunun çözülmesi (PGRST2xx olmaması)
+  if (embed.status === 200 || (!embed.body.includes('PGRST2') && /42501|permission denied/.test(embed.body))) ok('Kovan yükleme sorgusu çözülüyor');
+  else fail(`Kovan yükleme sorgusu bozuk (HTTP ${embed.status}): ${embed.body.slice(0, 160)}`);
+
   // Tablolar mevcut mu? (RLS yüzünden satır dönmeyebilir; önemli olan tablonun bulunması)
   for (const table of ['families', 'family_members', 'task_assignments', 'ledger_entries', 'task_passes']) {
     const r = await get(`/rest/v1/${table}?select=*&limit=1`);

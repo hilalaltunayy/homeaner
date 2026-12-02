@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, ReactNode } from 'react';
+import { Children, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -31,14 +31,22 @@ const textStyles = StyleSheet.create({
   body: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 23 },
   bodyBold: { fontFamily: Fonts.bodyBold, fontSize: 16, lineHeight: 23 },
   caption: { fontFamily: Fonts.bodySemi, fontSize: 13, lineHeight: 18 },
-  label: { fontFamily: Fonts.bodyBold, fontSize: 12, lineHeight: 16, letterSpacing: 0.8, textTransform: 'uppercase' },
+  label: { fontFamily: Fonts.bodyBold, fontSize: 12, lineHeight: 16, letterSpacing: 0.8 },
 });
 
 type TProps = TextProps & { variant?: keyof typeof textStyles; color?: ColorName };
 
-export function T({ variant = 'body', color = 'text', style, ...rest }: TProps) {
+export function T({ variant = 'body', color = 'text', style, children, ...rest }: TProps) {
   const c = useTheme();
-  return <Text style={[textStyles[variant], { color: c[color] }, style]} {...rest} />;
+  const { locale } = useT();
+  // Büyük harfe dile göre çevir: hazır "uppercase" Türkçede noktalı İ'yi bozuyor (KİME yerine KIME)
+  const content =
+    variant === 'label' ? Children.map(children, (x) => (typeof x === 'string' ? x.toLocaleUpperCase(locale) : x)) : children;
+  return (
+    <Text style={[textStyles[variant], { color: c[color] }, style]} {...rest}>
+      {content}
+    </Text>
+  );
 }
 
 // ---------- Ekran ----------
@@ -204,7 +212,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
       </T>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor={c.textMuted}
+        placeholderTextColor={`${c.textMuted}80`}
         style={[styles.input, textStyles.body, { color: c.text, backgroundColor: c.surface, borderColor: c.border }]}
         {...props}
       />

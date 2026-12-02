@@ -25,7 +25,7 @@ create function auth.role() returns text language sql stable as $$
 
 create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean default false);
-create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$
   select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
@@ -687,6 +687,220 @@ await test('Güvenlik: cihazı olmayan çocuğun PIN koduna başka aile ya da ba
 
 await test('Defter hâlâ değiştirilemez (ödül harcaması dahil)', async () => {
   await expectError(admin(`update ledger_entries set bal_delta = 999 where ref_id = $1`, [redemption]), 'değiştirilemez');
+});
+
+// --- Sosyal ağ: Kovan Puanı, sahte onaya karşı doğrulama, dost kovanlar, hedefler, etkinlik, lig ---
+const S = { cem: '00000000-0000-0000-0000-00000000001a', deniz: '00000000-0000-0000-0000-00000000001b', kid: '00000000-0000-0000-0000-00000000001c' };
+for (const [n, id] of Object.entries(S)) await db.query('insert into auth.users (id, email) values ($1, $2)', [id, `${n}@test.local`]);
+let famC, cemM, su, efe, photoNo = 0;
+
+/** Görev ver, (istenirse) fotoğrafla gönder, onayla. Varsayılan: doğrulanmış bir görev. */
+async function finish(assignee, o = {}) {
+  const { photo = true, upload = true, old = true, approver = S.cem, tag, verdict } = o;
+  const aid = await val(as(S.cem, `select create_task($1, 'Sosyal görev', null, 'task', $2, now() + interval '1 day', 10, 0, true)`, [famC, assignee]));
+  if (old) await admin(`update task_assignments set created_at = now() - interval '1 hour' where id = $1`, [aid]);
+  const path = photo ? `${famC}/${aid}/p.jpg` : null;
+  if (photo && upload) {
+    await admin(`insert into storage.objects (bucket_id, name, metadata) values ('proofs', $1, jsonb_build_object('eTag', $2::text))`, [path, tag ?? `tag-${++photoNo}`]);
+  }
+  const sid = await val(as(S.cem, `select submit_proof($1, $2, null)`, [aid, path]));
+  if (verdict) await admin(`insert into ai_checks (submission_id, family_id, model, verdict, confidence, explanation) values ($1, $2, 'test', $3, 90, '-')`, [sid, famC, verdict]);
+  await as(approver, `select decide_assignment($1, true, null)`, [aid]);
+  return one(admin(`select verified, verify_reason, approved_at from task_assignments where id = $1`, [aid]));
+}
+const score = (user = S.cem, fam = () => famC) => val(as(user, `select family_score($1)`, [typeof fam === 'function' ? fam() : fam]));
+
+await test('Sosyal kurulum: yeni kovan, iki ebeveyn, iki çocuk', async () => {
+  famC = await val(as(S.cem, `select create_family('Kaya Evi', 'Cem')`));
+  await admin(`insert into entitlements (family_id, status, expires_at) values ($1, 'active', now() + interval '30 days')`, [famC]);
+  const code = await val(as(S.cem, `select create_invite($1, 'parent')`, [famC]));
+  await as(S.deniz, `select join_family($1, 'Deniz')`, [code]);
+  su = await val(as(S.cem, `select add_member($1, 'Su', 'child', 2016)`, [famC]));
+  efe = await val(as(S.cem, `select add_member($1, 'Efe', 'child', 2014)`, [famC]));
+  const dev = await val(as(S.cem, `select create_device_code($1)`, [su]));
+  await admin(`select redeem_device_code($1, $2)`, [dev, S.kid]);
+  cemM = await val(as(S.cem, `select private.my_member_id($1)`, [famC]));
+  const s = await score();
+  assert(s.score === 0 && s.done === 0 && s.ranked === false, `boş kovanın puanı 0: ${JSON.stringify(s)}`);
+});
+
+await test('Sahte onay: fotoğrafsız görev doğrulanmaz', async () => {
+  const a = await finish(su, { photo: false });
+  assert(!a.verified && a.verify_reason === 'no_photo' && a.approved_at, JSON.stringify(a));
+});
+
+await test('Sahte onay: depoda olmayan fotoğraf yolu doğrulanmaz', async () => {
+  const a = await finish(su, { upload: false });
+  assert(a.verify_reason === 'no_photo', JSON.stringify(a));
+});
+
+await test('Sahte onay: görev verilir verilmez gönderilen kanıt doğrulanmaz', async () => {
+  const a = await finish(su, { old: false });
+  assert(a.verify_reason === 'too_fast', JSON.stringify(a));
+});
+
+await test('Sahte onay: ebeveyn kendi görevini onaylarsa doğrulanmaz; diğer ebeveyn onaylarsa doğrulanır', async () => {
+  const self = await finish(cemM);
+  assert(self.verify_reason === 'self_approved', JSON.stringify(self));
+  const other = await finish(cemM, { approver: S.deniz });
+  assert(other.verified, JSON.stringify(other));
+});
+
+await test('Sahte onay: aynı fotoğraf ikinci kez kullanılırsa doğrulanmaz', async () => {
+  const first = await finish(efe, { tag: 'ayni-foto' });
+  const second = await finish(efe, { tag: 'ayni-foto' });
+  assert(first.verified && second.verify_reason === 'reused_photo', JSON.stringify([first, second]));
+});
+
+await test('Sahte onay: Vız "yapılmamış" dediyse ebeveyn onaylasa da doğrulanmaz', async () => {
+  const a = await finish(efe, { verdict: 'not_done' });
+  assert(a.verify_reason === 'ai_rejected', JSON.stringify(a));
+  assert((await finish(efe, { verdict: 'done' })).verified, '"yapılmış" kararı doğrulanmalı');
+});
+
+await test('Sahte onay: kimse doğrulama alanlarını elle değiştiremez', async () => {
+  const r = await as(S.cem, `update task_assignments set verified = true where family_id = $1 returning id`, [famC]).catch(() => ({ rows: [] }));
+  assert(r.rows.length === 0, 'doğrudan güncelleme etkisiz olmalı');
+});
+
+await test('Kovan Puanı: formül, kişi başı günlük 3 sınırı ve sebep dökümü', async () => {
+  for (let i = 0; i < 4; i++) await finish(su);
+  const s = await score();
+  const elapsed = await val(admin(`select (now() at time zone 'Europe/Istanbul')::date - private.week_start($1) + 1`, [famC]));
+  // Bu hafta 13 onay; doğrulanmışlar: cem 1, efe 2, su 4 (günde 3'ü sayılır) = 6
+  assert(s.done === 13 && s.verifiedDone === 6, JSON.stringify(s));
+  const expected = Math.round(50 + 30 * (3 / 4) + 20 / Math.min(7, elapsed));
+  assert(Math.abs(s.score - expected) <= 1, `beklenen ${expected}, gelen ${s.score}`);
+  assert(s.completion === 100 && s.participation === 75 && s.ranked === true, JSON.stringify(s));
+  assert(s.unverified.no_photo === 2 && s.unverified.self_approved === 1 && s.unverified.reused_photo === 1, JSON.stringify(s.unverified));
+});
+
+await test('Kovan Puanı: bal miktarı puanı değiştirmez, yapılmayan görev düşürür', async () => {
+  const before = await score();
+  const aid = await val(as(S.cem, `select create_task($1, 'Kaçan', null, 'task', $2, now() + interval '1 day', 500, 0, false)`, [famC, efe]));
+  assert((await score()).score === before.score, 'açık görev puanı değiştirmemeli');
+  await admin(`update task_assignments set status = 'penalized', due_at = now() - interval '1 second' where id = $1`, [aid]);
+  const after = await score();
+  assert(after.missed === 1 && after.score < before.score, JSON.stringify(after));
+});
+
+await test('Kovan Puanı: çocuk görür, başka aile göremez', async () => {
+  assert((await score(S.kid)).done > 0, 'çocuk kendi kovanının puanını görmeli');
+  await expectError(score(U.burak), 'E_NOT_ALLOWED');
+});
+
+await test('Sosyal alan kapalı başlar; çocuk açamaz, onaysız açılamaz, doğrudan yazılamaz', async () => {
+  const o = await val(as(S.cem, `select social_overview($1)`, [famC]));
+  assert(o.enabled === false && o.code === null, JSON.stringify(o));
+  await expectError(as(S.kid, `select save_social($1, 'Arılar', true, true)`, [famC]), 'E_NOT_PARENT');
+  await expectError(as(S.cem, `select save_social($1, 'Arılar', true, false)`, [famC]), 'E_CONSENT_REQUIRED');
+  await expectError(as(S.cem, `update families set visibility = 'league', league_alias = 'x' where id = $1`, [famC]), 'permission denied');
+  await expectError(as(S.cem, `select league_table($1)`, [famC]), 'E_SOCIAL_OFF');
+  await expectError(as(S.cem, `select request_friend($1, 'ABCDEF')`, [famC]), 'E_SOCIAL_OFF');
+});
+
+await test('Takma ad: kişisel bilgi ve tekrar eden ad reddedilir', async () => {
+  for (const bad of ['ab', 'cem@mail.com', 'Bizi ara 5321234567', 'www.kaya.com']) {
+    await expectError(as(S.cem, `select save_social($1, $2, true, true)`, [famC, bad]), 'E_BAD_ALIAS');
+  }
+  await as(S.cem, `select save_social($1, 'Çalışkan Arılar', true, true)`, [famC]);
+  await expectError(as(U.burak, `select save_social($1, 'Çalışkan Arılar', false, true)`, [famB]), 'E_ALIAS_TAKEN');
+  await as(U.burak, `select save_social($1, 'Demir Peteği', false, true)`, [famB]);
+});
+
+let codeC, link;
+await test('Dost kovan: davet kodu, iki tarafın onayı, kişi adı sızmaz', async () => {
+  const mine = await val(as(S.cem, `select social_overview($1)`, [famC]));
+  codeC = mine.code;
+  assert(/^[A-Z2-9]{6}$/.test(codeC), 'kod üretilmeli');
+  assert((await val(as(S.kid, `select social_overview($1)`, [famC]))).code === null, 'çocuk kodu göremez');
+  await expectError(as(S.cem, `select request_friend($1, $2)`, [famC, codeC]), 'E_OWN_HIVE_CODE');
+  await expectError(as(U.burak, `select request_friend($1, 'YOKYOK')`, [famB]), 'E_INVALID_HIVE_CODE');
+  await as(U.burak, `select request_friend($1, $2)`, [famB, codeC.toLowerCase()]);
+  await expectError(as(U.burak, `select request_friend($1, $2)`, [famB, codeC]), 'E_ALREADY_FRIENDS');
+  assert((await notifs(S.deniz, 'friend_request')).length === 1, 'ebeveynlere istek bildirimi');
+  const pending = await val(as(S.cem, `select social_overview($1)`, [famC]));
+  assert(pending.friends.length === 1 && pending.friends[0].incoming && pending.friends[0].score === null, 'onaydan önce puan görünmez');
+  assert((await val(as(S.kid, `select social_overview($1)`, [famC]))).friends.length === 0, 'çocuk bekleyen isteği görmez');
+  link = pending.friends[0].linkId;
+  await expectError(as(U.burak, `select respond_friend($1, true)`, [link]), 'E_NOT_ALLOWED');
+  await expectError(as(S.kid, `select respond_friend($1, true)`, [link]), 'E_NOT_ALLOWED');
+  await as(S.cem, `select respond_friend($1, true)`, [link]);
+  const seen = await val(as(U.burak, `select social_overview($1)`, [famB]));
+  assert(seen.friends[0].alias === 'Çalışkan Arılar' && typeof seen.friends[0].score === 'number', JSON.stringify(seen));
+  const text = JSON.stringify(seen);
+  assert(!['"Cem"', '"Deniz"', '"Su"', '"Efe"', 'Kaya Evi'].some((n) => text.includes(n)), `kişi / kovan adı sızmamalı: ${text}`);
+  assert((await as(U.burak, `select id from family_members where family_id = $1`, [famC])).rows.length === 0, 'dost üyeleri göremez');
+  assert((await as(U.burak, `select id from task_assignments where family_id = $1`, [famC])).rows.length === 0, 'dost görevleri göremez');
+});
+
+await test('Tebrik: yalnızca hazır tepkiler, haftada bir kez, yalnızca dostlara', async () => {
+  await as(U.burak, `select send_cheer($1, $2, 'bravo')`, [famB, famC]);
+  await as(U.burak, `select send_cheer($1, $2, 'bravo')`, [famB, famC]);
+  assert((await notifs(S.cem, 'hive_cheer')).length === 1, 'tek bildirim');
+  const o = await val(as(S.cem, `select social_overview($1)`, [famC]));
+  assert(o.cheers.bravo === 1, JSON.stringify(o.cheers));
+  await expectError(as(U.burak, `select send_cheer($1, $2, 'hakaret')`, [famB, famC]), 'check constraint');
+  await expectError(as(U.burak, `select send_cheer($1, $2, 'bravo')`, [famB, famA]), 'E_NOT_ALLOWED');
+  await expectError(as(S.kid, `select send_cheer($1, $2, 'heart')`, [famC, famB]), 'E_NOT_PARENT');
+});
+
+await test('Birlikte hedef: ortak hedefte yalnızca doğrulanmış görevler sayılır', async () => {
+  const solo = await val(as(S.cem, `select create_challenge($1, 'kitchen', 10, 7, '{}')`, [famC]));
+  const shared = await val(as(S.cem, `select create_challenge($1, 'teamwork', 20, 7, array[$2]::uuid[])`, [famC, famB]));
+  assert((await notifs(U.burak, 'challenge_invite')).length === 1, 'davet bildirimi');
+  await as(U.burak, `select respond_challenge($1, $2, true)`, [shared, famB]);
+  await finish(efe);
+  await finish(efe, { photo: false });
+  const list = await val(as(S.cem, `select list_challenges($1)`, [famC]));
+  const s1 = list.find((c) => c.id === solo);
+  const s2 = list.find((c) => c.id === shared);
+  assert(!s1.shared && s1.progress === 2, `tek ailede tüm onaylar: ${JSON.stringify(s1)}`);
+  assert(s2.shared && s2.progress === 1 && s2.ours === 1 && s2.partners[0] === 'Demir Peteği', JSON.stringify(s2));
+  await expectError(as(S.kid, `select create_challenge($1, 'green', 10, 7, '{}')`, [famC]), 'E_NOT_PARENT');
+  await expectError(as(S.cem, `select create_challenge($1, 'serbest metin', 10, 7, '{}')`, [famC]), 'check constraint');
+  await expectError(as(S.cem, `select create_challenge($1, 'green', 10, 7, array[$2]::uuid[])`, [famC, famA]), 'E_NOT_ALLOWED');
+  await as(S.cem, `select create_challenge($1, 'green', 10, 7, '{}')`, [famC]);
+  await expectError(as(S.cem, `select create_challenge($1, 'weekend', 10, 7, '{}')`, [famC]), 'E_LIMIT_CHALLENGES');
+  await as(S.cem, `select respond_challenge($1, $2, false)`, [solo, famC]);
+  await expectError(as(S.cem, `select * from challenges`), 'permission denied');
+});
+
+await test('Etkinlik: hedefe ulaşınca aile ödülü bir kez verilir', async () => {
+  await admin(`insert into social_events (id, starts_on, ends_on, target) values ('test_event', current_date - 3, current_date + 3, 1)`);
+  await finish(su);
+  await finish(efe);
+  const events = await val(as(S.kid, `select list_events($1)`, [famC]));
+  const e = events.find((x) => x.id === 'test_event');
+  assert(e.active && e.earned && e.progress >= 2, JSON.stringify(e));
+  assert((await val(admin(`select count(*)::int from family_awards where family_id = $1 and event_id = 'test_event'`, [famC]))) === 1, 'tek ödül');
+  assert((await notifs(S.deniz, 'event_completed')).length === 1, 'tek bildirim');
+});
+
+await test('Lig: ilk 10 + kendi sıran; yalnızca takma ad ve puan', async () => {
+  for (let i = 1; i <= 12; i++) {
+    const fid = await val(admin(`insert into families (name, owner_id, league_alias, visibility, social_consent_at) values ($1, $2, $3, 'league', now()) returning id`, [`Gizli ${i}`, S.cem, `Petek ${i}`]));
+    await admin(`insert into family_week_scores (family_id, week_start, score, done, ranked) values ($1, private.week_start($1), $2, 9, true)`, [fid, 101 - i]);
+  }
+  const l = await val(as(S.kid, `select league_table($1)`, [famC]));
+  assert(l.top.length === 10 && l.total === 13, JSON.stringify(l));
+  assert(l.top[0].alias === 'Petek 1' && l.me && l.me.alias === 'Çalışkan Arılar' && l.me.position > 10, JSON.stringify(l));
+  assert(Object.keys(l.top[0]).sort().join() === 'alias,me,position,score', 'başka alan sızmamalı');
+  assert(!JSON.stringify(l).includes('Gizli'), 'gerçek kovan adı görünmemeli');
+  await expectError(as(U.burak, `select league_table($1)`, [famB]), 'E_SOCIAL_OFF');
+  await expectError(as(S.cem, `select * from family_week_scores`), 'permission denied');
+  await expectError(as(S.cem, `select refresh_social_scores()`), 'permission denied');
+  await admin(`select refresh_social_scores()`);
+});
+
+await test('Sosyal alanı kapatmak: dostluk, kod, takma ad ve lig kaydı silinir', async () => {
+  await expectError(as(S.kid, `select disable_social($1)`, [famC]), 'E_NOT_PARENT');
+  await as(S.cem, `select disable_social($1)`, [famC]);
+  const o = await val(as(S.cem, `select social_overview($1)`, [famC]));
+  assert(!o.enabled && o.alias === null && o.friends.length === 0, JSON.stringify(o));
+  assert((await val(as(U.burak, `select social_overview($1)`, [famB]))).friends.length === 0, 'karşı taraftan da kalkmalı');
+  assert((await val(admin(`select count(*)::int from family_week_scores where family_id = $1`, [famC]))) === 0, 'lig kaydı silinmeli');
+  await expectError(as(U.burak, `select request_friend($1, $2)`, [famB, codeC]), 'E_INVALID_HIVE_CODE');
 });
 
 // --- Rapor ----------------------------------------------------------------------------------

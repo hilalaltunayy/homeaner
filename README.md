@@ -19,7 +19,7 @@ Telefonda denemek için `npx expo start` çalıştırıp QR kodu Expo Go ile oku
 |---|---|
 | `npm run typecheck` | TypeScript tip kontrolü |
 | `npm run test:unit` | Birim testleri (Vitest): çeviriler üç dilde eksiksiz mi, hata kodlarının karşılığı var mı, kaydırma kararı, cihaz kodu, Vız ağız şekilleri |
-| `npm run test:db` | Veritabanı testleri: şema gerçek bir Postgres motorunda (PGlite, Docker gerekmez) kurulur; aile izolasyonu, hile koruması, plan sınırları, PIN, çocuk cihazı, arşivleme, bildirimler, tekrarlayan görev, hatırlatma, ödül isteği ve onayı, hedef, seri, rozetler |
+| `npm run test:db` | Veritabanı testleri: şema gerçek bir Postgres motorunda (PGlite, Docker gerekmez) kurulur; aile izolasyonu, hile koruması, plan sınırları, PIN, çocuk cihazı, arşivleme, bildirimler, tekrarlayan görev, hatırlatma, ödül isteği ve onayı, hedef, seri, rozetler, sosyal ağ ve sahte onay kuralları |
 | `npm run test:e2e` | Uçtan uca testler (Playwright): uygulama kurulu Chrome'da telefon ve masaüstü boyutunda açılır, insan gibi tıklanır. Demo modunda çalışır, gerçek veritabanına dokunmaz |
 | `npm test` | Tip kontrolü + birim + veritabanı testleri |
 | `npm run check:supabase` | Canlı Supabase bağlantısı ve güvenlik kontrolü |
@@ -74,6 +74,17 @@ Bir şey değiştirdiğinde ilgili testleri çalıştır; hepsi geçmeden Supaba
 - **Birikim hedefi:** Kişi başına bir hedef. Bal hedefe ulaşınca hem çocuğa hem ebeveynlere bildirim gider.
 - **Seri:** Art arda en az bir görev yapılan günler (görevin yapıldığı gün, kovanın saat diliminde). Bugün henüz görev yoksa seri dünden devam eder.
 - **Rozetler:** 11 rozet (ilk görev, 10/50/100 görev, 3/7/30 gün seri, 100/500 bal birikim, ilk ödül, hedef). Kurallar veritabanında (`private.check_progress`) ve uygulamada (`src/lib/badges.ts`) aynıdır; birim testi ikisinin ayrışmasını engeller.
+
+## Sosyal: Kovan Puanı, dost kovanlar, lig
+
+Amaç ve kurallar: [docs/topluluk-ilkeleri.md](docs/topluluk-ilkeleri.md).
+
+- **Kovan Puanı (0–100):** 50 biten görevler + 30 herkesin katılımı + 20 düzenlilik. Bal miktarından bağımsız. Aileye her zaman görünür.
+- **Doğrulanmış puan:** Başka ailelerin gördüğü puan; sahte onaya karşı kuralları geçen görevler.
+- **Mevsimlik etkinlikler:** `social_events` tablosu. Yeni etkinlik için satır ekle, `event_<id>` metnini üç dilde yaz ve `src/lib/social.ts` listesini güncelle.
+- **Birlikte hedefler:** Hazır tema, görev sayısı ve süre; tek aile ya da dostlarla.
+- **Dost kovanlar, tebrik, ilk 10 ligi:** Ebeveyn Kovan Sözü'nü kabul edince açılır. Lig önbelleği 15 dakikada bir yenilenir (`sosyal-skor`).
+- **Paylaşım kartı:** Kişi adı içermez; şimdilik metin paylaşılır (görsel dışa aktarma telefon derlemesiyle).
 
 ## Plan sınırları
 

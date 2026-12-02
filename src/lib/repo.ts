@@ -9,21 +9,28 @@ import { earnedBadges, localDay, streakFromDays } from './badges';
 import { DEVICE_CODE_ALPHABET, DEVICE_CODE_MINUTES, PIN_RE } from './device-code';
 import { demoAssignments, demoFamily, demoLedger, demoMembers, demoRewards } from './demo-data';
 import { nextOccurrence } from './repeat';
+import { aliasProblem, EVENTS, kovanScore, weekStart, type ChallengeTheme, type CheerKind } from './social';
 import { PROOF_BUCKET, supabase, vizEnabled } from './supabase';
 import type {
   AiVerdict,
   AppNotification,
   Assignment,
   BadgeId,
+  Challenge,
   ChatMessage,
   EarnedBadge,
+  FamilyScore,
+  Friend,
   Goal,
+  League,
   LedgerEntry,
   Member,
   MemberStats,
   NewTaskInput,
   Redemption,
   Reward,
+  SocialEvent,
+  SocialOverview,
 } from './types';
 
 /**
@@ -96,6 +103,23 @@ export interface Repo {
   removeGoal(id: string): Promise<void>;
   memberStats(familyId: string): Promise<MemberStats[]>;
   listBadges(familyId: string): Promise<EarnedBadge[]>;
+
+  // --- Sosyal ağ ---
+  familyScore(familyId: string): Promise<FamilyScore>;
+  socialOverview(familyId: string): Promise<SocialOverview>;
+  /** Sosyal alanı açar ya da ayarlarını değiştirir. İlk açışta Kovan Sözü kabul edilmelidir. */
+  saveSocial(familyId: string, alias: string, league: boolean, accept: boolean): Promise<void>;
+  disableSocial(familyId: string): Promise<void>;
+  requestFriend(familyId: string, code: string): Promise<void>;
+  respondFriend(linkId: string, accept: boolean): Promise<void>;
+  removeFriend(linkId: string): Promise<void>;
+  sendCheer(familyId: string, toFamilyId: string, kind: CheerKind): Promise<void>;
+  /** İlk 10 ve kendi sıran. */
+  leagueTable(familyId: string): Promise<League>;
+  listChallenges(familyId: string): Promise<Challenge[]>;
+  createChallenge(familyId: string, input: { theme: ChallengeTheme; target: number; days: number; friendIds: string[] }): Promise<void>;
+  respondChallenge(challengeId: string, familyId: string, join: boolean): Promise<void>;
+  listEvents(familyId: string): Promise<SocialEvent[]>;
 }
 
 export type NewMemberInput = {
@@ -170,6 +194,11 @@ const demo = {
   redemptions: [] as Redemption[],
   goals: [{ id: 'g1', memberId: 'm-ali', title: 'Lego seti', targetBal: 150, reachedAt: null }] as Goal[],
   badges: [] as EarnedBadge[],
+  social: { enabled: false, alias: null as string | null, league: false },
+  friends: [] as Friend[],
+  challenges: [
+    { id: 'c1', theme: 'kitchen', target: 10, endsAt: new Date(Date.now() + 5 * 86_400_000).toISOString(), mine: true, status: 'joined', shared: false, progress: 4, ours: 4, partners: [] },
+  ] as Challenge[],
   notifications: [
     { id: 'n1', kind: 'proof_submitted', params: { title: 'Odanı topla', name: 'Ali', bal: 15 }, assignmentId: 'a3', readAt: null, createdAt: new Date(Date.now() - 25 * 60_000).toISOString() },
     { id: 'n2', kind: 'proof_submitted', params: { title: 'Oyuncaklarını kutuya topla', name: 'Ece', bal: 5 }, assignmentId: 'a6', readAt: null, createdAt: new Date(Date.now() - 55 * 60_000).toISOString() },
@@ -214,6 +243,41 @@ function demoAddLedger(e: Omit<LedgerEntry, 'id' | 'createdAt'>) {
 }
 // Örnek verideki hak edilmiş rozetler (bildirim üretmeden)
 for (const m of demoMembers) demoCheckProgress(m.id, true);
+
+const DEMO_FRIENDS: Friend[] = [
+  { linkId: 'h1', familyId: 'f-gunes', alias: 'Güneş Kovanı', status: 'accepted', incoming: false, score: 82, sent: [] },
+  { linkId: 'h2', familyId: 'f-lavanta', alias: 'Mor Lavanta', status: 'pending', incoming: true, score: null, sent: [] },
+];
+const DEMO_LEAGUE = [
+  ['Güneş Kovanı', 96], ['Yıldız Petek', 93], ['Çınar Evi', 91], ['Mavi Arılar', 88], ['Bal Takımı', 85], ['Şen Kovan', 83],
+  ['Pırıl Petek', 79], ['Dört Mevsim', 76], ['Kır Çiçekleri', 72], ['Limon Ağacı', 68], ['Neşeli Ev', 55],
+] as const;
+
+function demoScore(): FamilyScore {
+  const from = weekStart().getTime();
+  const done = demo.ledger.filter((e) => e.kind === 'task_reward' && new Date(e.createdAt).getTime() >= from);
+  const missed = demo.assignments.filter((a) => ['expired', 'penalized', 'unclaimed'].includes(a.status) && new Date(a.dueAt).getTime() >= from).length;
+  const members = demo.members.filter((m) => !demo.archived.has(m.id) && m.role !== 'helper').length;
+  const people = new Set(done.map((e) => e.memberId)).size;
+  const days = new Set(done.map((e) => localDay(new Date(e.createdAt)))).size;
+  const elapsed = ((new Date().getDay() + 6) % 7) + 1;
+  const s = kovanScore({ done: done.length, missed, people, members, days, elapsed });
+  const verified = Math.max(0, done.length - 1);
+  const v = kovanScore({ done: verified, missed, people, members, days, elapsed });
+  return {
+    score: s.score,
+    previous: 64,
+    done: done.length,
+    missed,
+    completion: s.completion,
+    participation: s.participation,
+    activeDays: days,
+    verifiedScore: v.score,
+    verifiedDone: verified,
+    ranked: v.ranked,
+    unverified: done.length ? { no_photo: 1 } : {},
+  };
+}
 
 function demoNotify(kind: AppNotification['kind'], params: AppNotification['params'], assignmentId: string | null) {
   demo.notifications.unshift({ id: `n${Date.now()}${Math.random()}`, kind, params, assignmentId, readAt: null, createdAt: new Date().toISOString() });
@@ -536,6 +600,103 @@ const demoRepo: Repo = {
   async listBadges() {
     return demo.badges;
   },
+  async familyScore() {
+    return demoScore();
+  },
+  async socialOverview() {
+    return {
+      ...demo.social,
+      code: demo.social.enabled ? 'KVN482' : null,
+      cheers: demo.social.enabled ? { bravo: 2, heart: 1 } : {},
+      friends: demo.friends.map((f) => ({ ...f, sent: [...f.sent] })),
+    };
+  },
+  async saveSocial(_familyId, alias, league, accept) {
+    if (!demo.social.enabled && !accept) throw new Error('E_CONSENT_REQUIRED');
+    if (aliasProblem(alias)) throw new Error('E_BAD_ALIAS');
+    if (!demo.social.enabled) demo.friends = DEMO_FRIENDS.map((f) => ({ ...f, sent: [] }));
+    demo.social = { enabled: true, alias: alias.trim().replace(/\s+/g, ' '), league };
+    notifyChange();
+  },
+  async disableSocial() {
+    demo.social = { enabled: false, alias: null, league: false };
+    demo.friends = [];
+    demo.challenges = demo.challenges.filter((c) => !c.shared);
+    notifyChange();
+  },
+  async requestFriend(_familyId, code) {
+    const clean = code.trim().toUpperCase();
+    if (clean === 'KVN482') throw new Error('E_OWN_HIVE_CODE');
+    if (!/^[A-Z2-9]{6}$/.test(clean)) throw new Error('E_INVALID_HIVE_CODE');
+    if (demo.friends.some((f) => f.familyId === `f-${clean}`)) throw new Error('E_ALREADY_FRIENDS');
+    demo.friends.push({ linkId: `h-${clean}`, familyId: `f-${clean}`, alias: `Kovan ${clean}`, status: 'pending', incoming: false, score: null, sent: [] });
+    notifyChange();
+  },
+  async respondFriend(linkId, accept) {
+    const f = demo.friends.find((x) => x.linkId === linkId);
+    if (!f) throw new Error('E_NOT_FOUND');
+    if (accept) Object.assign(f, { status: 'accepted', score: 74 });
+    else demo.friends = demo.friends.filter((x) => x.linkId !== linkId);
+    notifyChange();
+  },
+  async removeFriend(linkId) {
+    demo.friends = demo.friends.filter((x) => x.linkId !== linkId);
+    notifyChange();
+  },
+  async sendCheer(_familyId, toFamilyId, kind) {
+    const f = demo.friends.find((x) => x.familyId === toFamilyId && x.status === 'accepted');
+    if (!f) throw new Error('E_NOT_ALLOWED');
+    if (!f.sent.includes(kind)) f.sent.push(kind);
+    notifyChange();
+  },
+  async leagueTable() {
+    if (!demo.social.enabled || !demo.social.league) throw new Error('E_SOCIAL_OFF');
+    const s = demoScore();
+    const rows = DEMO_LEAGUE.map(([alias, score]) => ({ alias: alias as string, score: score as number, me: false }));
+    if (s.ranked) rows.push({ alias: demo.social.alias!, score: s.verifiedScore, me: true });
+    const ranked = rows.sort((a, b) => b.score - a.score).map((r, i) => ({ ...r, position: i + 1 }));
+    return { total: ranked.length, top: ranked.slice(0, 10), me: ranked.find((r) => r.me) ?? null };
+  },
+  async listChallenges() {
+    return demo.challenges.map((c) => ({ ...c }));
+  },
+  async createChallenge(_familyId, input) {
+    if (demo.challenges.filter((c) => c.status === 'joined').length >= 3) throw new Error('E_LIMIT_CHALLENGES');
+    const partners = demo.friends.filter((f) => input.friendIds.includes(f.familyId)).map((f) => f.alias);
+    demo.challenges.push({
+      id: `c${Date.now()}`,
+      theme: input.theme,
+      target: input.target,
+      endsAt: new Date(Date.now() + input.days * 86_400_000).toISOString(),
+      mine: true,
+      status: 'joined',
+      shared: false,
+      progress: 0,
+      ours: 0,
+      partners: [],
+    });
+    if (partners.length) Object.assign(demo.challenges[demo.challenges.length - 1], { shared: true, partners });
+    notifyChange();
+  },
+  async respondChallenge(challengeId, _familyId, join) {
+    if (join) {
+      const c = demo.challenges.find((x) => x.id === challengeId);
+      if (c) c.status = 'joined';
+    } else {
+      demo.challenges = demo.challenges.filter((x) => x.id !== challengeId);
+    }
+    notifyChange();
+  },
+  async listEvents() {
+    const today = localDay(new Date());
+    return EVENTS.filter((e) => e.endsOn >= today).slice(0, 2).map((e) => {
+      const progress = demo.ledger.filter((l) => {
+        const day = localDay(new Date(l.createdAt));
+        return l.kind === 'task_reward' && day >= e.startsOn && day <= e.endsOn;
+      }).length;
+      return { ...e, active: today >= e.startsOn && today <= e.endsOn, progress, earned: progress >= e.target };
+    });
+  },
   async createInvite() {
     return 'BAL-4821';
   },
@@ -772,6 +933,9 @@ function makeSupabaseRepo(): Repo {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'redemptions', filter: `family_id=eq.${familyId}` }, notifyChangeSoon)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'rewards', filter: `family_id=eq.${familyId}` }, notifyChangeSoon)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'goals', filter: `family_id=eq.${familyId}` }, notifyChangeSoon)
+        // Güvenlik kuralları sayesinde yalnızca kendi kovanını ilgilendiren satırlar gelir
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'hive_links' }, notifyChangeSoon)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'hive_cheers' }, notifyChangeSoon)
         .subscribe();
       return () => {
         db.removeChannel(channel);
@@ -941,6 +1105,61 @@ function makeSupabaseRepo(): Repo {
     async listBadges(familyId) {
       const rows = must(await db.from('member_badges').select('member_id, badge, earned_at').eq('family_id', familyId));
       return (rows as any[]).map((b) => ({ memberId: b.member_id, badge: b.badge as BadgeId, earnedAt: b.earned_at }));
+    },
+    async familyScore(familyId) {
+      return must(await db.rpc('family_score', { p_family_id: familyId })) as FamilyScore;
+    },
+    async socialOverview(familyId) {
+      return must(await db.rpc('social_overview', { p_family_id: familyId })) as SocialOverview;
+    },
+    async saveSocial(familyId, alias, league, accept) {
+      must(await db.rpc('save_social', { p_family_id: familyId, p_alias: alias, p_league: league, p_accept: accept }));
+      notifyChange();
+    },
+    async disableSocial(familyId) {
+      must(await db.rpc('disable_social', { p_family_id: familyId }));
+      notifyChange();
+    },
+    async requestFriend(familyId, code) {
+      must(await db.rpc('request_friend', { p_family_id: familyId, p_code: code }));
+      notifyChange();
+    },
+    async respondFriend(linkId, accept) {
+      must(await db.rpc('respond_friend', { p_link_id: linkId, p_accept: accept }));
+      notifyChange();
+    },
+    async removeFriend(linkId) {
+      must(await db.rpc('remove_friend', { p_link_id: linkId }));
+      notifyChange();
+    },
+    async sendCheer(familyId, toFamilyId, kind) {
+      must(await db.rpc('send_cheer', { p_family_id: familyId, p_to_family_id: toFamilyId, p_kind: kind }));
+      notifyChange();
+    },
+    async leagueTable(familyId) {
+      return must(await db.rpc('league_table', { p_family_id: familyId })) as League;
+    },
+    async listChallenges(familyId) {
+      return must(await db.rpc('list_challenges', { p_family_id: familyId })) as Challenge[];
+    },
+    async createChallenge(familyId, input) {
+      must(
+        await db.rpc('create_challenge', {
+          p_family_id: familyId,
+          p_theme: input.theme,
+          p_target: input.target,
+          p_days: input.days,
+          p_friend_ids: input.friendIds,
+        }),
+      );
+      notifyChange();
+    },
+    async respondChallenge(challengeId, familyId, join) {
+      must(await db.rpc('respond_challenge', { p_challenge_id: challengeId, p_family_id: familyId, p_join: join }));
+      notifyChange();
+    },
+    async listEvents(familyId) {
+      return must(await db.rpc('list_events', { p_family_id: familyId })) as SocialEvent[];
     },
     async createInvite(familyId) {
       return must(await db.rpc('create_invite', { p_family_id: familyId, p_role: 'parent' })) as string;

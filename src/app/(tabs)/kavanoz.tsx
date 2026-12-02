@@ -109,7 +109,9 @@ export default function Kavanoz() {
                   <ChoreTile icon={r.icon} size={38} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <T variant="bodyBold">{r.title}</T>
-                    <BalBadge value={r.costBal} signed={false} />
+                    <View style={{ alignSelf: 'flex-start' }}>
+                      <BalBadge value={r.costBal} signed={false} />
+                    </View>
                   </View>
                 </Row>
                 {isParent ? (

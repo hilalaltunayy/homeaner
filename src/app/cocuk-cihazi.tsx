@@ -90,7 +90,7 @@ export default function CocukCihazi() {
           autoCorrect={false}
           maxLength={6}
           placeholder="ABC234"
-          placeholderTextColor={c.textMuted}
+          placeholderTextColor={`${c.textMuted}66`}
           testID="device-code-input"
           style={[styles.codeInput, { color: c.text, borderColor: c.border, backgroundColor: c.surface }]}
         />

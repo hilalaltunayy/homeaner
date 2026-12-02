@@ -11,7 +11,10 @@ type T = (key: StringKey, params?: Record<string, string | number>) => string;
 
 export function notificationText(kind: NotificationKind, params: Record<string, string | number>, t: T) {
   // Rozet adı anahtar olarak saklanır, okuyanın dilinde yazılır
-  const p = params.badge ? { ...params, badge: t(`badge_${params.badge}` as StringKey) } : params;
+  const p = { ...params };
+  for (const k of ['badge', 'cheer', 'event'] as const) {
+    if (p[k]) p[k] = t(`${k}_${p[k]}` as StringKey);
+  }
   return {
     title: t(`n_${kind}_title` as StringKey, p),
     body: t(`n_${kind}_body` as StringKey, p),
@@ -22,6 +25,7 @@ export function notificationText(kind: NotificationKind, params: Record<string, 
 export function notificationTarget(kind: NotificationKind, assignmentId: string | null): string {
   if (assignmentId) return `/gorev/${assignmentId}`;
   if (kind === 'badge_earned') return '/rozetler';
+  if (['friend_request', 'friend_accepted', 'hive_cheer', 'challenge_invite', 'event_completed'].includes(kind)) return '/sosyal';
   if (kind.startsWith('reward_') || kind === 'bonus_received' || kind === 'goal_reached') return '/kavanoz';
   return '/bildirimler';
 }
@@ -51,4 +55,9 @@ export const NOTIFICATION_KINDS: NotificationKind[] = [
   'bonus_received',
   'badge_earned',
   'goal_reached',
+  'friend_request',
+  'friend_accepted',
+  'hive_cheer',
+  'challenge_invite',
+  'event_completed',
 ];

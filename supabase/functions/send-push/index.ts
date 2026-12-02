@@ -8,8 +8,8 @@ const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 function fill(template: string, params: Record<string, unknown>, texts: Record<string, string>) {
   return template.replace(/\{(\w+)\}/g, (_, k) => {
     const v = String(params?.[k] ?? '');
-    // Rozet adı da alıcının dilinde
-    return k === 'badge' ? (texts[`badge_${v}`] ?? v) : v;
+    // Rozet, tebrik ve etkinlik adı da alıcının dilinde
+    return k === 'badge' || k === 'cheer' || k === 'event' ? (texts[`${k}_${v}`] ?? v) : v;
   });
 }
 

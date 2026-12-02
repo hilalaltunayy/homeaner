@@ -93,3 +93,37 @@ test.describe('Fotoğrafla kanıt', () => {
     await expect(card.locator('img').first()).toBeAttached();
   });
 });
+
+test.describe('Kendi saatini seçme', () => {
+  test('yarın için elle saat yazılır; yarım saatle kaydedilemez', async ({ page }) => {
+    await openDemo(page);
+    await page.getByText('Görev ekle').click();
+    await page.getByPlaceholder('Örn. Çamaşırları makineye at').fill('Akşam sofrası');
+    await page.getByRole('button', { name: 'Kendin seç' }).click();
+    const save = page.getByRole('button', { name: 'Görevi ekle' });
+    await expect(save).toBeDisabled();
+    await page.getByRole('button', { name: 'Yarın', exact: true }).click();
+    const field = page.getByLabel('Saat (örn. 18:30)');
+    await field.fill('99');
+    await expect(save).toBeDisabled();
+    await field.fill('1745');
+    await expect(field).toHaveValue('17:45');
+    await expect(page.getByText(/Son saat: Yarın 17[:.]45/)).toBeVisible();
+    await save.click();
+    await tab(page, 'Görevler');
+    await page.getByText('Ortada', { exact: true }).first().click();
+    await expect(page.getByText('Akşam sofrası')).toBeVisible();
+    await expect(page.getByText(/Yarın 17[:.]45/).locator('visible=true').first()).toBeVisible();
+  });
+
+  test('tekrarlayan görevde de kendi saatin yazılır', async ({ page }) => {
+    await openDemo(page);
+    await page.getByText('Görev ekle').click();
+    await page.getByPlaceholder('Örn. Çamaşırları makineye at').fill('Sabah yatağı');
+    await page.getByText('Her gün', { exact: true }).click();
+    await page.getByRole('button', { name: 'Kendin seç' }).click();
+    await page.getByLabel('Saat (örn. 18:30)').fill('715');
+    await expect(page.getByText(/İlk sefer: (Bugün|Yarın) 07[:.]15/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Görevi ekle' })).toBeEnabled();
+  });
+});

@@ -33,3 +33,25 @@ export function repeatKind(days: readonly number[] | null): 'once' | 'daily' | '
   if (s === WEEKDAYS.join(',')) return 'weekdays';
   return 'custom';
 }
+
+/** Elle yazılan saati "SS:DD" biçimine sokar: "930" → "9:30", "1830" → "18:30". */
+export function formatTimeInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 4);
+  const hourLength = digits.length > 0 && digits[0] > '2' ? 1 : 2;
+  if (digits.length <= hourLength) return digits;
+  return `${digits.slice(0, hourLength)}:${digits.slice(hourLength, hourLength + 2)}`;
+}
+
+/** "9:30" → "09:30"; geçersizse null. */
+export function normalizeTime(hhmm: string): string | null {
+  const t = parseTime(hhmm);
+  return t ? `${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}` : null;
+}
+
+/** Bugünden `dayOffset` gün sonra verilen saat. Saat geçersizse ya da geçmişte kalıyorsa null. */
+export function customDue(dayOffset: number, hhmm: string, now: Date = new Date()): Date | null {
+  const t = parseTime(hhmm);
+  if (!t) return null;
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, t.h, t.m, 0, 0);
+  return d.getTime() > now.getTime() ? d : null;
+}

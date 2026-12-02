@@ -11,11 +11,12 @@ import { repo } from '@/lib/repo';
 import type { ChatMessage } from '@/lib/types';
 import { useT } from '@/providers/prefs';
 import { useSession } from '@/providers/session';
+import { isParentRole, type Member } from '@/lib/types';
 
 export default function VizChat() {
   const c = useTheme();
   const { t, tError, lang } = useT();
-  const { family, acting } = useSession();
+  const { family, acting, members } = useSession();
   const [history, setHistory] = useState<ChatMessage[]>([]); // modele giden konuşma
   const [speaking, setSpeaking] = useState<string | null>(t('vizHello', { name: acting?.displayName ?? '' }));
   const [input, setInput] = useState('');
@@ -64,7 +65,7 @@ export default function VizChat() {
             value={input}
             onChangeText={setInput}
             placeholder={t('vizPh')}
-            placeholderTextColor={c.textMuted}
+            placeholderTextColor={`${c.textMuted}80`}
             style={[styles.input, { color: c.text }]}
             onSubmitEditing={() => send(input)}
             returnKeyType="send"
@@ -111,8 +112,8 @@ export default function VizChat() {
       <ErrorText message={error} />
       {history.length === 0 && !speech.speaking ? (
         <Row style={{ flexWrap: 'wrap' }}>
-          {(['vizSuggest1', 'vizSuggest2', 'vizSuggest3'] as const).map((k) => (
-            <Chip key={k} label={t(k)} onPress={() => send(t(k))} />
+          {[t('vizSuggest1'), suggestForKid(members, t), t('vizSuggest3')].map((label) => (
+            <Chip key={label} label={label} onPress={() => send(label)} />
           ))}
         </Row>
       ) : null}
@@ -127,3 +128,9 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontFamily: Fonts.body, fontSize: 16, minHeight: 40 },
   send: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
 });
+
+/** Kovandaki ilk çocuğun adı ve yaşıyla öneri; yaşı bilinmiyorsa genel cümle. */
+function suggestForKid(members: Member[], t: ReturnType<typeof useT>['t']) {
+  const kid = members.find((m) => !isParentRole(m.role) && m.birthYear);
+  return kid ? t('vizSuggest2', { name: kid.displayName, age: new Date().getFullYear() - kid.birthYear! }) : t('vizSuggest2Any');
+}

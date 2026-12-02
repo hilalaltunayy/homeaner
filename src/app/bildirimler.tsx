@@ -28,6 +28,11 @@ const ICONS: Record<NotificationKind, IconName> = {
   bonus_received: 'sparkles-outline',
   badge_earned: 'ribbon-outline',
   goal_reached: 'flag-outline',
+  friend_request: 'people-outline',
+  friend_accepted: 'people-outline',
+  hive_cheer: 'heart-outline',
+  challenge_invite: 'trophy-outline',
+  event_completed: 'sparkles-outline',
 };
 
 export default function Bildirimler() {

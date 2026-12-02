@@ -14,10 +14,11 @@ import { useTheme } from '@/hooks/use-theme';
 import type { StringKey } from '@/i18n/strings';
 import { useT } from '@/providers/prefs';
 
-const tabs: { name: string; href: '/' | '/gorevler' | '/kavanoz' | '/kovan'; label: StringKey; icon: UiIconName }[] = [
+const tabs: { name: string; href: '/' | '/gorevler' | '/kavanoz' | '/sosyal' | '/kovan'; label: StringKey; icon: UiIconName }[] = [
   { name: 'index', href: '/', label: 'tab_today', icon: 'today' },
   { name: 'gorevler', href: '/gorevler', label: 'tab_tasks', icon: 'check' },
   { name: 'kavanoz', href: '/kavanoz', label: 'tab_jar', icon: 'jar' },
+  { name: 'sosyal', href: '/sosyal', label: 'tab_social', icon: 'social' },
   { name: 'kovan', href: '/kovan', label: 'tab_hive', icon: 'hive' },
 ];
 
@@ -32,15 +33,16 @@ export default function TabsLayout() {
       <TabSlot style={{ flex: 1 }} />
       <TabList asChild>
         <Bar>
-          {tabs.slice(0, 2).map((tab) => (
+          {/* Sekmeler Bar'ın doğrudan çocuğu olmalı (yoksa kaydolmaz). Sol 3 × 2 = sağ 2 × 3: Vız tam ortada. */}
+          {tabs.slice(0, 3).map((tab) => (
             <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-              <TabButton icon={tab.icon} label={tab.label} />
+              <TabButton icon={tab.icon} label={tab.label} weight={2} />
             </TabTrigger>
           ))}
           <VizButton />
-          {tabs.slice(2).map((tab) => (
+          {tabs.slice(3).map((tab) => (
             <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-              <TabButton icon={tab.icon} label={tab.label} />
+              <TabButton icon={tab.icon} label={tab.label} weight={3} />
             </TabTrigger>
           ))}
         </Bar>
@@ -86,16 +88,16 @@ function Bar({ children, ...props }: TabListProps) {
 }
 
 // expo-router'ın ref tipi RN 0.88 View tipiyle uyuşmuyor; ref'e ihtiyacımız olmadığı için ayırıyoruz.
-function TabButton({ isFocused, icon, label, ref: _ref, ...props }: TabTriggerSlotProps & { icon: UiIconName; label: StringKey }) {
+function TabButton({ isFocused, icon, label, weight, ref: _ref, ...props }: TabTriggerSlotProps & { icon: UiIconName; label: StringKey; weight: number }) {
     const c = useTheme();
     const { t } = useT();
     const color = isFocused ? c.text : c.textMuted;
     return (
-      <Pressable {...props} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: isFocused }}>
+      <Pressable {...props} style={[styles.tab, { flex: weight }]} accessibilityRole="tab" accessibilityState={{ selected: isFocused }}>
         <View style={[styles.iconWrap, isFocused && { backgroundColor: c.honeySoft }]}>
           <UiIcon name={icon} size={24} color={color} duo={isFocused ? c.honey : 'transparent'} />
         </View>
-        <Text style={[styles.label, { color, fontFamily: isFocused ? Fonts.bodyBold : Fonts.bodySemi }]}>{t(label)}</Text>
+        <Text numberOfLines={1} style={[styles.label, { color, fontFamily: isFocused ? Fonts.bodyBold : Fonts.bodySemi }]}>{t(label)}</Text>
       </Pressable>
     );
 }
@@ -130,10 +132,10 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   inner: { flexDirection: 'row', alignItems: 'flex-end', width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
-  tab: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 2 },
-  iconWrap: { width: 52, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  tab: { alignItems: 'center', gap: 2, paddingVertical: 2 },
+  iconWrap: { width: 44, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 11 },
-  vizSlot: { flex: 1, alignItems: 'center' },
+  vizSlot: { width: 64, alignItems: 'center' },
   vizCircle: {
     width: 56,
     height: 56,

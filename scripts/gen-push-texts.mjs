@@ -11,11 +11,11 @@ export async function buildPushTexts() {
   const { dictionaries } = await import(pathToFileURL(path.join(root, 'src/i18n/strings.ts')).href);
   const out = {};
   for (const [lang, dict] of Object.entries(dictionaries)) {
-    out[lang] = Object.fromEntries(Object.entries(dict).filter(([k]) => k.startsWith('n_') || k.startsWith('badge_')));
+    out[lang] = Object.fromEntries(Object.entries(dict).filter(([k]) => /^(n|badge|cheer|event)_/.test(k)));
   }
   return (
     '// BU DOSYA OTOMATİK ÜRETİLİR. Elle değiştirme: npm run gen:push-texts\n' +
-    '// Kaynak: src/i18n/strings.ts (n_* ve badge_* anahtarları)\n' +
+    '// Kaynak: src/i18n/strings.ts (n_*, badge_*, cheer_* ve event_* anahtarları)\n' +
     `export const PUSH_TEXTS: Record<string, Record<string, string>> = ${JSON.stringify(out, null, 2)};\n`
   );
 }

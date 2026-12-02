@@ -90,9 +90,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!supabase) return;
     const mine = await supabase
       .from('family_members')
-      .select('*, families(*)')
+      // İki tablo arasında iki bağ var (üyelik ve sosyal onay); hangisinin kullanılacağı belirtilmeli.
+      .select('*, families!family_members_family_id_fkey(*)')
       .eq('user_id', userId)
       .is('archived_at', null)
+      .order('created_at') // birden fazla kovan varsa her zaman ilk katılınan
       .limit(1)
       .maybeSingle();
     if (mine.error) throw new Error(mine.error.message);
