@@ -17,8 +17,8 @@ Her adımın yanında kutucuk var: bitirince `[x]` yap. İlerlemeyi görmek içi
 - [x] `EXPO_PUBLIC_LEGAL_CONTROLLER` ve `EXPO_PUBLIC_SUPPORT_EMAIL` yazıldı
 
 ### 2. Yasal sayfalar
-- [x] GitHub Pages'te yayında: https://hilalaltunayy.github.io/homeaner/ (güncellemek için `npm run publish:site`)
-- [ ] Kendi adresi: Güzel Hosting DNS'inde `homeaner` için **CNAME → hilalaltunayy.github.io**. Sonra `.env`'ye `SITE_DOMAIN=homeaner.hilalaltunay.com` yazıp `npm run publish:site`
+- [x] Vercel'de yayında: https://homeaner-site.vercel.app (proje: `homeaner-site`, ücretsiz plan). Güncellemek için: `npm run gen:legal-site`, sonra `site/` klasörünü vercel.com/new üzerinden **Deploy to an existing project** ile yükle
+- [ ] Kendi adresi: Vercel'e eklendi; Güzel Hosting DNS'inde `homeaner` için **CNAME → 20bfeabad49b942c.vercel-dns-017.com** kaydı bekleniyor
 - [ ] App Store'a girilecek adresler: `https://homeaner.hilalaltunay.com/tr/privacy.html` (gizlilik) ve `https://homeaner.hilalaltunay.com/tr/support.html` (destek)
 
 ### 3. Hesaplar

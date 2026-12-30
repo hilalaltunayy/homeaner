@@ -158,7 +158,7 @@ Her şeyin sırayla yapılacakları ve kimin yapacağı: [docs/yayin-rehberi.md]
 - **Ödeme:** RevenueCat (`src/lib/purchases.ts`, `src/app/aile-plus.tsx`). Abonelik durumunun kaynağı sunucudur: RevenueCat → `revenuecat-webhook` → `entitlements`. appUserID = kovan kimliği.
 - **Bildirme:** ligdeki takma ad "Bildir" ile `social_reports` tablosuna yazılır; yalnızca yönetici okur.
 - **Hata izleme:** `EXPO_PUBLIC_SENTRY_DSN` varsa açılır; kişisel veri göndermez (`src/lib/monitoring.ts`).
-- **Web sitesi:** `npm run publish:site` yasal sayfaları üretip GitHub Pages'e (`gh-pages` dalı) gönderir.
+- **Web sitesi:** `npm run gen:legal-site` yasal sayfaları `site/` klasörüne üretir; Vercel'deki `homeaner-site` projesinde yayınlanır (bkz. [yayin-rehberi.md](yayin-rehberi.md)). `npm run publish:site` GitHub Pages yedeğidir.
 - **Hesap e-postaları:** metinler `scripts/gen-email-templates.mjs` (TR/EN/DE). Uygulama, kullanıcının dilini hesaba (`user_metadata.lang`) yazar; şablon o dilde gider, dil yoksa İngilizce.
 - **README görselleri:** `npm run gen:readme-art` (`docs/readme/*.svg`).
 - **Derleme:** `eas.json` (development, preview, production). Sentry kaynak haritası eklentisi yalnızca `SENTRY_AUTH_TOKEN` verilince eklenir (`app.config.js`).
