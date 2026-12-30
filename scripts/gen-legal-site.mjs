@@ -92,6 +92,7 @@ const index = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta 
 writeFileSync(path.join(out, 'index.html'), index);
 for (const f of ['hero.svg', 'hero.en.svg']) copyFileSync(path.join(root, 'docs/readme', f), path.join(out, f));
 writeFileSync(path.join(out, '.nojekyll'), '');
+copyFileSync(path.join(root, 'scripts/site-vercel.json'), path.join(out, 'vercel.json'));
 if (env.SITE_DOMAIN) writeFileSync(path.join(out, 'CNAME'), `${env.SITE_DOMAIN}\n`);
 console.log(`site/ hazır: ${Object.keys(LANGS).length} dil x 6 sayfa + index.html`);
 if (contact.email.startsWith('[')) console.log('UYARI: EXPO_PUBLIC_SUPPORT_EMAIL boş; sayfalarda yer tutucu görünüyor.');
