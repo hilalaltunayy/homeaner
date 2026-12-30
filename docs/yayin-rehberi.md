@@ -17,8 +17,8 @@ Her adımın yanında kutucuk var: bitirince `[x]` yap. İlerlemeyi görmek içi
 - [x] `EXPO_PUBLIC_LEGAL_CONTROLLER` ve `EXPO_PUBLIC_SUPPORT_EMAIL` yazıldı
 
 ### 2. Yasal sayfalar
-- [x] Vercel'de yayında: https://homeaner-site.vercel.app (proje: `homeaner-site`, ücretsiz plan). Güncellemek için: `npm run gen:legal-site`, sonra `site/` klasörünü vercel.com/new üzerinden **Deploy to an existing project** ile yükle
-- [ ] Kendi adresi: Vercel'e eklendi; Güzel Hosting DNS'inde `homeaner` için **CNAME → 20bfeabad49b942c.vercel-dns-017.com** kaydı bekleniyor
+- [x] Yayında: https://homeaner.hilalaltunay.com (Vercel, proje: `homeaner-site`, ücretsiz plan). Güncellemek için: `npm run gen:legal-site`, sonra `site/` klasörünü vercel.com/new üzerinden **Deploy to an existing project** ile yükle
+- [x] Kendi adresi bağlandı: Güzel Hosting DNS'inde `homeaner` CNAME kaydı (30 Aralık 2026)
 - [ ] App Store'a girilecek adresler: `https://homeaner.hilalaltunay.com/tr/privacy.html` (gizlilik) ve `https://homeaner.hilalaltunay.com/tr/support.html` (destek)
 
 ### 3. Hesaplar
@@ -74,7 +74,7 @@ Vız fotoğraf kontrolü ve sohbet `ai-gateway` fonksiyonundan geçer. Anahtar y
 - [ ] **Authentication > Sign In / Providers > Email**: "Leaked password protection"ı aç (Pro gerekir)
 - [ ] **Authentication > URL Configuration**: Site URL = yasal sayfaların adresi (şu an `http://localhost:3000`; yayından önce değişmeli)
 - [x] Redirect URLs: `homeaner://sifre-yenile` ve `http://localhost:8081/sifre-yenile` eklendi (30 Aralık 2026)
-- [ ] **E-posta servisi (SMTP):** Resend hesabı aç, `hilalaltunay.com` alan adını doğrula, bilgileri Supabase > Authentication > Emails > SMTP Settings'e gir. Bağlanmadan yalnızca Supabase ekibindeki adreslere e-posta gider ve şablonlar düzenlenemez
+- [ ] **E-posta servisi (SMTP):** Resend hesabı ve `auth.hilalaltunay.com` DNS kayıtları zaten var; Homeaner için bilgileri Supabase > Authentication > Emails > SMTP Settings'e gir. Bağlanmadan yalnızca Supabase ekibindeki adreslere e-posta gider ve şablonlar düzenlenemez
 - [ ] **Üç dilli e-postalar:** SMTP bağlanınca `supabase/templates` içindeki konu ve metinleri yapıştır (Confirm sign up, Reset password, Change email address). Kullanıcının uygulamadaki dilinde gider; dil bilinmiyorsa İngilizce
 - [ ] Yedek: ücretsiz planda otomatik yedek yok; yayından sonra düzenli elle yedek al ya da Pro plana geç
 - [ ] Haftada bir: `social_reports` tablosuna (bildirilen takma adlar) bak. Uygunsuz takma ad varsa: SQL Editor'de `update families set league_alias = null, visibility = 'private' where id = '<aile id>';`
