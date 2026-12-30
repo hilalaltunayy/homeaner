@@ -13,7 +13,8 @@ import { usePrefs } from '@/providers/prefs';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { isParentRole, type Family, type Member } from '@/lib/types';
 
-type Status = 'loading' | 'signedOut' | 'signedIn';
+/** offline: oturum var ama kovan bilgisi yüklenemedi (internet yok). Bu durumda "kovan kur" ekranı ASLA açılmaz. */
+type Status = 'loading' | 'signedOut' | 'signedIn' | 'offline';
 
 type SessionValue = {
   status: Status;
@@ -41,6 +42,8 @@ type SessionValue = {
   createFamily(name: string, myName: string): Promise<void>;
   joinFamily(code: string, myName: string): Promise<void>;
   reloadFamily(): Promise<void>;
+  /** Kovan yüklenemediyse (offline) yeniden dener. */
+  retryLoad(): void;
   /** Ebeveyn telefonunu bir çocuğa verir. PIN'in daha önce belirlenmiş olması gerekir. */
   enterChildMode(memberId: string): Promise<void>;
   /** Ebeveyn PIN'i doğruysa ebeveyn ekranına döner; yanlışsa E_PIN_WRONG. */
@@ -74,6 +77,7 @@ const mapMember = (m: any): Member => ({
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>(isSupabaseConfigured ? 'loading' : 'signedOut');
   const [isDemo, setIsDemo] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
   const [family, setFamily] = useState<Family | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -123,18 +127,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
-      setStatus(data.session ? 'signedIn' : 'signedOut');
+      if (!data.session) setStatus('signedOut');
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
-      setStatus(s ? 'signedIn' : 'signedOut');
+      if (!s) setStatus('signedOut');
     });
     return () => sub.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
-    if (session?.user) loadFamily(session.user.id).catch(console.warn);
-  }, [session?.user, loadFamily]);
+    if (!session?.user) return;
+    // "signedIn" ancak kovan bilgisi geldikten sonra olur; yoksa kovanı olan kişi bir an "kovan kur" ekranını görürdü
+    let alive = true;
+    loadFamily(session.user.id)
+      .then(() => alive && setStatus('signedIn'))
+      .catch((e) => {
+        console.warn('[Homeaner] kovan yüklenemedi', e);
+        if (alive) setStatus((prev) => (prev === 'signedIn' ? prev : 'offline'));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [session?.user, loadFamily, attempt]);
 
   // Canlı güncelleme: kovanda biri bir şey yapınca ekranlar kendiliğinden tazelenir
   const userId = session?.user.id;
@@ -209,6 +224,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: Linking.createURL('/sifre-yenile') });
         if (error) throw new Error(error.message);
       },
+      retryLoad() {
+        setStatus('loading');
+        setAttempt((n) => n + 1);
+      },
       async deleteAccount() {
         if (!supabase) throw new Error('notConfigured');
         const { data, error } = await supabase.functions.invoke('delete-account', { body: {} });
@@ -238,7 +257,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setStatus('signedOut');
           return;
         }
-        await supabase.auth.signOut();
+        // Yalnızca bu cihaz: internet yokken de çalışır, eşin ya da tabletin oturumunu kapatmaz
+        await supabase.auth.signOut({ scope: 'local' });
         setFamily(null);
         setMe(null);
         setMembers([]);

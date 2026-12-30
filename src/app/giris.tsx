@@ -85,6 +85,11 @@ export default function Giris() {
           <Field label={t('email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           <Field label={t('password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
           {mode === 'up' ? (
+            <T variant="caption" color="textMuted">
+              {t('passwordHint')}
+            </T>
+          ) : null}
+          {mode === 'up' ? (
             <Pressable
               onPress={() => setConsent(!consent)}
               accessibilityRole="checkbox"
@@ -104,7 +109,7 @@ export default function Giris() {
               {info}
             </T>
           ) : null}
-          <Button label={mode === 'in' ? t('signIn') : t('signUp')} onPress={submit} loading={busy} disabled={!email || password.length < 8 || (mode === 'up' && !consent)} />
+          <Button label={mode === 'in' ? t('signIn') : t('signUp')} onPress={submit} loading={busy} disabled={!email || (mode === 'in' ? !password : password.length < 8 || !consent)} />
           <Button variant="ghost" label={mode === 'in' ? t('toSignUp') : t('toSignIn')} onPress={() => setMode(mode === 'in' ? 'up' : 'in')} />
           {mode === 'in' ? <Button variant="ghost" label={t('forgotPassword')} onPress={forgot} /> : null}
           <T variant="caption" color="textMuted">

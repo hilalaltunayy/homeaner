@@ -794,6 +794,10 @@ const tr = {
   paywallDetails: 'Ayrıntılar',
   sortNewest: 'Yeniden eskiye',
   sortOldest: 'Eskiden yeniye',
+  passwordHint: 'En az 8 karakter kullan.',
+  offlineTitle: 'Bağlantı kurulamadı',
+  offlineBody: 'Kovanın güvende. İnternetini kontrol edip yeniden dene.',
+  offlineRetry: 'Yeniden dene',
 };
 
 export type StringKey = keyof typeof tr;
@@ -1571,6 +1575,10 @@ const en: Dict = {
   paywallDetails: 'Details',
   sortNewest: 'Newest first',
   sortOldest: 'Oldest first',
+  passwordHint: 'Use at least 8 characters.',
+  offlineTitle: 'Could not connect',
+  offlineBody: 'Your hive is safe. Check your internet and try again.',
+  offlineRetry: 'Try again',
 };
 
 const de: Dict = {
@@ -2345,6 +2353,10 @@ const de: Dict = {
   paywallDetails: 'Details',
   sortNewest: 'Neueste zuerst',
   sortOldest: 'Älteste zuerst',
+  passwordHint: 'Mindestens 8 Zeichen.',
+  offlineTitle: 'Keine Verbindung',
+  offlineBody: 'Dein Stock ist sicher. Prüfe dein Internet und versuche es erneut.',
+  offlineRetry: 'Erneut versuchen',
 };
 
 export const dictionaries = { tr, en, de } as const;

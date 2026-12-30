@@ -6,9 +6,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 
+import { Button, Empty, Screen } from '@/components/ui';
 import { Colors } from '@/constants/theme';
 import { initMonitoring, withMonitoring } from '@/lib/monitoring';
-import { PrefsProvider, usePrefs } from '@/providers/prefs';
+import { PrefsProvider, usePrefs, useT } from '@/providers/prefs';
 import { SessionProvider, useSession } from '@/providers/session';
 
 SplashScreen.preventAutoHideAsync();
@@ -50,6 +51,19 @@ function Themed({ children }: { children: ReactNode }) {
   );
 }
 
+/** Oturum var ama kovan yüklenemedi: yeni kovan kurdurmadan yeniden denetir. */
+function Offline() {
+  const { t } = useT();
+  const { retryLoad, signOut } = useSession();
+  return (
+    <Screen>
+      <Empty icon="cloud-offline-outline" title={t('offlineTitle')} body={t('offlineBody')} />
+      <Button label={t('offlineRetry')} icon="refresh" onPress={retryLoad} />
+      <Button variant="ghost" label={t('signOut')} onPress={signOut} />
+    </Screen>
+  );
+}
+
 /** Oturum ve kovan durumuna göre hangi ekran grubunun açılacağını belirler. */
 function RootNavigator() {
   const { status, family } = useSession();
@@ -59,6 +73,7 @@ function RootNavigator() {
   }, [status]);
 
   if (status === 'loading') return null;
+  if (status === 'offline') return <Offline />;
   const signedIn = status === 'signedIn';
 
   return (

@@ -874,7 +874,7 @@ await test('Etkinlik: hedefe ulaşınca aile ödülü bir kez verilir', async ()
   const e = events.find((x) => x.id === 'test_event');
   assert(e.active && e.earned && e.progress >= 2, JSON.stringify(e));
   assert((await val(admin(`select count(*)::int from family_awards where family_id = $1 and event_id = 'test_event'`, [famC]))) === 1, 'tek ödül');
-  assert((await notifs(S.deniz, 'event_completed')).length === 1, 'tek bildirim');
+  assert((await notifs(S.deniz, 'event_completed')).filter((n) => n.params.event === 'test_event').length === 1, 'tek bildirim');
 });
 
 await test('Lig: ilk 10 + kendi sıran; yalnızca takma ad ve puan', async () => {
@@ -1102,6 +1102,10 @@ await test('Demo aileler: aile özellikleri verisiyle üretilir ve doğrulama yi
   assert(counts.dreams === 10 && counts.care === 40 && counts.skills > 20 && counts.invisible > 50, JSON.stringify(counts));
   const r = await val(admin(`select check_sandbox()`));
   assert(r.failures.length === 0, JSON.stringify(r.failures.slice(0, 3)));
+  // 7 gün sonra fotoğraflar silinir; doğrulanmış görevler doğrulanmış kalır
+  await admin(`update submissions s set photo_path = null from families f where f.id = s.family_id and f.sandbox`);
+  const later = await val(admin(`select check_sandbox()`));
+  assert(later.failures.length === 0, JSON.stringify(later.failures.slice(0, 3)));
   await admin(`select purge_sandbox()`);
   assert((await val(admin(`select count(*)::int from family_dreams d join families f on f.id = d.family_id where f.sandbox`))) === 0, 'temizlenmeli');
 });

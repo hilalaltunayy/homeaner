@@ -17,6 +17,7 @@ async function enable(page: Page, league = true) {
 
 test.describe('Sosyal sekmesi', () => {
   test('Kovan Puanı, doğrulama açıklaması, etkinlik ve hedef; sosyal alan kapalı başlar', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-10T10:00:00+03:00')); // Aralık Kovanı etkinliği 1–19 Aralık arası
     await openDemo(page);
     await social(page);
     await expect(page.getByTestId('score-card')).toContainText('Kovan Puanı');
