@@ -28,7 +28,7 @@ iOS, Android and web · Turkish, English, German
 <td align="center" width="25%"><img src="docs/readme/onay.webp" alt="Approving a task by swiping its card" width="100%"><br><b>Swipe to approve</b><br><sub>Proof comes in, a parent decides</sub></td>
 <td align="center" width="25%"><img src="docs/readme/kavanoz.webp" alt="Honey jars, reward shop and history" width="100%"><br><b>Honey jar</b><br><sub>Goals, rewards, badges</sub></td>
 <td align="center" width="25%"><img src="docs/readme/hayal.webp" alt="Adding honey to a shared family dream" width="100%"><br><b>Family Dream</b><br><sub>Everyone chips in</sub></td>
-<td align="center" width="25%"><img src="docs/readme/yilbasi.webp" alt="New Year theme with snow, garland and a tree that shakes when tapped" width="100%"><br><b>Seasonal theme</b><br><sub>Snow falls, tap the tree to shake it</sub></td>
+<td align="center" width="25%"><img src="docs/readme/yilbasi.webp" alt="New Year theme with snow, garland and a tree that shakes when tapped" width="100%"><br><b>Seasonal theme</b><br><sub>Snow falls, the tree shakes</sub></td>
 </tr>
 </table>
 
@@ -52,15 +52,7 @@ iOS, Android and web · Turkish, English, German
 
 ## How it works
 
-```mermaid
-flowchart LR
-  A["📱 App<br/>Expo · React Native"] -->|row-level security| B[("🐘 Supabase<br/>Postgres · Frankfurt")]
-  A -->|proof photo, chat| C["🐝 Vız gateway<br/>quota and cost control"]
-  C --> D["Claude Haiku"]
-  C --> B
-  E["💳 RevenueCat"] -->|subscription events| B
-  B -->|scheduled jobs| F["🔔 Notifications"]
-```
+<img src="docs/readme/arch.en.svg" alt="Architecture: app, Vız gateway, Claude, Supabase, RevenueCat and notifications" width="100%">
 
 Honey entries live in an append-only ledger, database rules keep families apart, and the AI key stays on the server.
 

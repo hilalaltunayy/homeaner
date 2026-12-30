@@ -28,7 +28,7 @@ iOS, Android ve web · Türkçe, İngilizce, Almanca
 <td align="center" width="25%"><img src="docs/readme/onay.webp" alt="Kartı sağa kaydırarak görev onaylama" width="100%"><br><b>Kaydır, onayla</b><br><sub>Kanıt gelir, ebeveyn karar verir</sub></td>
 <td align="center" width="25%"><img src="docs/readme/kavanoz.webp" alt="Bal kavanozları, ödül mağazası ve hareketler" width="100%"><br><b>Bal kavanozu</b><br><sub>Hedefler, ödüller, rozetler</sub></td>
 <td align="center" width="25%"><img src="docs/readme/hayal.webp" alt="Ortak hayale kavanozdan bal katma" width="100%"><br><b>Aile Hayali</b><br><sub>Herkes kavanozundan katar</sub></td>
-<td align="center" width="25%"><img src="docs/readme/yilbasi.webp" alt="Yılbaşı teması: kar, süsler ve dokununca sallanan ağaç" width="100%"><br><b>Mevsim teması</b><br><sub>Kar yağar, ağaca dokununca sallanır</sub></td>
+<td align="center" width="25%"><img src="docs/readme/yilbasi.webp" alt="Yılbaşı teması: kar, süsler ve dokununca sallanan ağaç" width="100%"><br><b>Mevsim teması</b><br><sub>Kar yağar, ağaç sallanır</sub></td>
 </tr>
 </table>
 
@@ -52,15 +52,7 @@ iOS, Android ve web · Türkçe, İngilizce, Almanca
 
 ## Nasıl çalışıyor
 
-```mermaid
-flowchart LR
-  A["📱 Uygulama<br/>Expo · React Native"] -->|satır düzeyinde yetki| B[("🐘 Supabase<br/>Postgres · Frankfurt")]
-  A -->|kanıt fotoğrafı, sohbet| C["🐝 Vız kapısı<br/>kota ve maliyet kontrolü"]
-  C --> D["Claude Haiku"]
-  C --> B
-  E["💳 RevenueCat"] -->|abonelik olayı| B
-  B -->|zamanlanmış işler| F["🔔 Bildirimler"]
-```
+<img src="docs/readme/arch.svg" alt="Mimari: uygulama, Vız kapısı, Claude, Supabase, RevenueCat ve bildirimler" width="100%">
 
 Bal hareketleri değiştirilemeyen bir defterde tutulur. Aileler birbirinin verisini veritabanı kurallarıyla göremez. Yapay zekâ anahtarı yalnızca sunucudadır.
 

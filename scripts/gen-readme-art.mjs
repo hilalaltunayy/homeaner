@@ -131,7 +131,27 @@ ${X.map((x, i) => `<g transform="translate(${x} 108)"><g class="s" style="animat
   return svg.length;
 }
 
+/** Mimari: kutular ve aralarında akan bal damlaları. */
+function arch(file, n, alt) {
+  const box = ([x, y, w, title, sub, fill]) => `<g transform="translate(${x} ${y})"><rect width="${w}" height="92" rx="22" fill="${fill}" stroke="${INK}" stroke-width="5"/><text x="${w / 2}" y="42" font-size="27" text-anchor="middle">${title}</text><text x="${w / 2}" y="70" font-size="18" text-anchor="middle" style="fill:#5C4A1E">${sub}</text></g>`;
+  const boxes = [
+    [20, 124, 260, n.app, 'iOS · Android · web', HONEY],
+    [470, 20, 280, n.gate, n.gateSub, '#FFE7AE'],
+    [940, 20, 240, 'Claude Haiku', n.claude, '#FFD9CC'],
+    [470, 228, 280, 'Supabase', n.db, '#BFE8D3'],
+    [940, 174, 240, n.push, n.pushSub, '#DDEFFA'],
+    [940, 292, 240, 'RevenueCat', n.rc, '#E9DEFB'],
+  ];
+  const wires = ['M280 160C370 160 370 66 470 66', 'M750 66H940', 'M280 180C370 180 370 274 470 274', 'M610 112V228', 'M750 258C840 258 850 220 940 220', 'M940 338C850 338 840 296 750 296'];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 404" role="img" aria-label="${alt}"><title>${alt}</title><style>${FONT}
+.w{fill:none;stroke:${DEEP};stroke-width:6;stroke-linecap:round;stroke-dasharray:2 15;animation:go 1s linear infinite}@keyframes go{to{stroke-dashoffset:-17}}${CALM}</style>${wires.map((d) => `<path class="w" d="${d}"/>`).join('')}${boxes.map(box).join('')}</svg>`;
+  writeFileSync(path.join(out, file), svg);
+  return svg.length;
+}
+
 const sizes = [
+  arch('arch.svg', { app: 'Uygulama', gate: 'Vız kapısı', gateSub: 'kota ve maliyet kontrolü', claude: 'yorum yapar', db: 'aileler birbirini görmez', push: 'Bildirimler', pushSub: 'zamanlanmış işler', rc: 'abonelik' }, 'Uygulama, Vız kapısı üzerinden Claude ile, doğrudan Supabase ile konuşur; RevenueCat aboneliği, zamanlanmış işler bildirimleri yönetir'),
+  arch('arch.en.svg', { app: 'App', gate: 'Vız gateway', gateSub: 'quota and cost control', claude: 'reviews', db: 'families kept apart', push: 'Notifications', pushSub: 'scheduled jobs', rc: 'subscriptions' }, 'The app talks to Claude through the Vız gateway and directly to Supabase; RevenueCat handles subscriptions and scheduled jobs send notifications'),
   hero('hero.svg', 'Ev işleri aile oyununa dönüşsün.', 'Homeaner: uçan arı Vız, bal kavanozu ve petekler'),
   hero('hero.en.svg', 'Family chores, turned into a game.', 'Homeaner: Vız the bee flying past a honey jar'),
   flow('flow.svg', ['Görev ver', 'Fotoğrafla', 'Onayla', 'Bal kazan'], 'Nasıl çalışır: görev ver, fotoğrafla, onayla, bal kazan'),
