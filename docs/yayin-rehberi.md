@@ -28,7 +28,7 @@ App Store, **Gizlilik Politikası URL'si** ve **Destek URL'si** ister.
 - [ ] **Apple Developer Program** (yılda 99 USD): developer.apple.com/programs → Enroll. Bireysel hesapta mağazada **kendi adın**, şirket hesabında şirket adın görünür. Onay 1–3 gün sürebilir; 4 uygulamanın hepsi bu tek hesapla yayınlanır.
 - [ ] **Expo hesabı** (ücretsiz): expo.dev
 - [ ] **Sentry** (ücretsiz plan 5.000 olay/ay): sentry.io → yeni proje, platform "React Native" → **DSN**'i kopyala
-- [ ] **RevenueCat**: mevcut hesabında "Homeaner" adıyla **yeni proje** aç (her uygulama kendi projesi olsun)
+- [x] **RevenueCat**: "Homeaner" projesi açıldı (30 Aralık 2026). Şimdilik deneme mağazası ürünleri bağlı; App Store ürünleri Apple hesabından sonra eklenecek
 
 ### 4. App Store Connect (Apple hesabı onaylanınca)
 - [ ] Sözleşmeler: **Business > Agreements** altında "Paid Apps" sözleşmesini kabul et; banka ve vergi bilgilerini gir (abonelik geliri için zorunlu)
@@ -54,8 +54,8 @@ App Store, **Gizlilik Politikası URL'si** ve **Destek URL'si** ister.
 - [ ] Projeye iOS uygulaması ekle: paket kimliği `com.homeaner.app`
 - [ ] App Store Connect > Users and Access > Integrations > **In-App Purchase** anahtarı oluştur; `.p8` dosyasını **doğrudan RevenueCat'e yükle** (RevenueCat panelinde "App Store Connect API" bölümü)
 - [ ] **Products**: iki ürün kimliğini ekle (yukarıdaki tablo)
-- [ ] **Entitlements**: adı tam olarak `aile_plus` olan yetki oluştur, iki ürünü bağla
-- [ ] **Offerings**: `default` teklifi oluştur, **current** yap; paketler: Aylık (`$rc_monthly`) ve Yıllık (`$rc_annual`)
+- [x] **Entitlements**: adı tam olarak `aile_plus` olan yetki oluştur, iki ürünü bağla
+- [x] **Offerings**: `default` teklifi oluştur, **current** yap; paketler: Aylık (`$rc_monthly`) ve Yıllık (`$rc_annual`)
 - [ ] **API keys** sayfasından iOS **Public SDK key**'i (`appl_...`) kopyala → `.env`'ye `EXPO_PUBLIC_REVENUECAT_IOS_KEY=` olarak yaz (bu anahtar açıktır, gizli değil)
 - [ ] **Integrations > Webhooks > New**:
   - URL: `https://faexcvylwvmbwobjcezj.supabase.co/functions/v1/revenuecat-webhook`
@@ -75,7 +75,8 @@ Vız fotoğraf kontrolü ve sohbet `ai-gateway` fonksiyonundan geçer. Anahtar y
 ### 7. Supabase'i canlıya hazırla
 - [ ] **Pro plana geç** (aylık 25 USD). Ücretsiz projeler 1 hafta kullanılmazsa duraklar ve yedeği yoktur
 - [ ] **Authentication > Sign In / Providers > Email**: "Leaked password protection"ı aç (Pro gerekir)
-- [ ] **Authentication > URL Configuration**: Site URL = yasal sayfaların adresi; Redirect URLs listesine `homeaner://sifre-yenile` ekle (şifre yenileme bağlantısı uygulamayı bu adresle açar)
+- [ ] **Authentication > URL Configuration**: Site URL = yasal sayfaların adresi (şu an `http://localhost:3000`; yayından önce değişmeli)
+- [x] Redirect URLs: `homeaner://sifre-yenile` ve `http://localhost:8081/sifre-yenile` eklendi (30 Aralık 2026)
 - [ ] **Authentication > Emails > SMTP Settings**: kendi e-posta servisini bağla (örn. Resend, Postmark). Varsayılan Supabase e-postası saatte birkaç mesajla sınırlıdır; kayıt/şifre yenileme e-postaları bu yüzden yayında takılır
 - [ ] E-posta şablonlarını (Confirm signup, Reset password) kendi markana ve dilinle düzenle
 - [ ] **Project Settings > Backups**: günlük yedek açık mı kontrol et
