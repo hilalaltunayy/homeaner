@@ -13,16 +13,13 @@ Her adımın yanında kutucuk var: bitirince `[x]` yap. İlerlemeyi görmek içi
 
 ## Senin yapacakların, sırayla
 
-### 1. Açık değerleri `.env`'ye gir (5 dk)
-- [ ] `EXPO_PUBLIC_LEGAL_CONTROLLER` = adın ya da şirket adın (yasal sayfalarda "veri sorumlusu" olarak görünür)
-- [ ] `EXPO_PUBLIC_SUPPORT_EMAIL` = kullanıcıların sana yazacağı adres (bunu yayın için ayrı bir adres yap)
-- [ ] Sonra: `npm run gen:legal-site` → `site/` klasörü oluşur (gizlilik, şartlar, KVKK, çocuk gizliliği, destek; 3 dil)
+### 1. Açık değerler (`.env`)
+- [x] `EXPO_PUBLIC_LEGAL_CONTROLLER` ve `EXPO_PUBLIC_SUPPORT_EMAIL` yazıldı
 
-### 2. Yasal sayfaları internete koy (15 dk)
-App Store, **Gizlilik Politikası URL'si** ve **Destek URL'si** ister.
-- [ ] `site/` klasörünü ücretsiz bir statik barındırmaya yükle (Cloudflare Pages ya da Netlify: klasörü sürükle-bırak yeterli)
-- [ ] Adresleri not et: `https://.../tr/privacy.html` (gizlilik) ve `https://.../tr/support.html` (destek)
-- [ ] 4 uygulaman için hepsi aynı siteyi paylaşabilir ya da her birine ayrı klasör yapabilirsin
+### 2. Yasal sayfalar
+- [x] GitHub Pages'te yayında: https://hilalaltunayy.github.io/homeaner/ (güncellemek için `npm run publish:site`)
+- [ ] Kendi adresi: Güzel Hosting DNS'inde `homeaner` için **CNAME → hilalaltunayy.github.io**. Sonra `.env`'ye `SITE_DOMAIN=homeaner.hilalaltunay.com` yazıp `npm run publish:site`
+- [ ] App Store'a girilecek adresler: `https://homeaner.hilalaltunay.com/tr/privacy.html` (gizlilik) ve `https://homeaner.hilalaltunay.com/tr/support.html` (destek)
 
 ### 3. Hesaplar
 - [ ] **Apple Developer Program** (yılda 99 USD): developer.apple.com/programs → Enroll. Bireysel hesapta mağazada **kendi adın**, şirket hesabında şirket adın görünür. Onay 1–3 gün sürebilir; 4 uygulamanın hepsi bu tek hesapla yayınlanır.
@@ -73,13 +70,13 @@ Vız fotoğraf kontrolü ve sohbet `ai-gateway` fonksiyonundan geçer. Anahtar y
 - [ ] Deneme: bir görev için fotoğraf gönder; ebeveyn ekranında Vız notu görünmeli. Harcamayı `ai_usage` tablosundan (Supabase > Table editor) izle
 
 ### 7. Supabase'i canlıya hazırla
-- [ ] **Pro plana geç** (aylık 25 USD). Ücretsiz projeler 1 hafta kullanılmazsa duraklar ve yedeği yoktur
+- [x] Karar (30 Aralık 2026): **ücretsiz planla devam**; uygulama büyüyünce Pro plana geçilecek. Bilinmesi gereken: ücretsiz planda uzun süre kullanılmayan proje duraklar (panelden "Restore" ile açılır) ve otomatik yedek yoktur
 - [ ] **Authentication > Sign In / Providers > Email**: "Leaked password protection"ı aç (Pro gerekir)
 - [ ] **Authentication > URL Configuration**: Site URL = yasal sayfaların adresi (şu an `http://localhost:3000`; yayından önce değişmeli)
 - [x] Redirect URLs: `homeaner://sifre-yenile` ve `http://localhost:8081/sifre-yenile` eklendi (30 Aralık 2026)
-- [ ] **Authentication > Emails > SMTP Settings**: kendi e-posta servisini bağla (örn. Resend, Postmark). Varsayılan Supabase e-postası saatte birkaç mesajla sınırlıdır; kayıt/şifre yenileme e-postaları bu yüzden yayında takılır
-- [ ] E-posta şablonlarını (Confirm signup, Reset password) kendi markana ve dilinle düzenle
-- [ ] **Project Settings > Backups**: günlük yedek açık mı kontrol et
+- [ ] **E-posta servisi (SMTP):** Resend hesabı aç, `hilalaltunay.com` alan adını doğrula, bilgileri Supabase > Authentication > Emails > SMTP Settings'e gir. Bağlanmadan yalnızca Supabase ekibindeki adreslere e-posta gider ve şablonlar düzenlenemez
+- [ ] **Üç dilli e-postalar:** SMTP bağlanınca `supabase/templates` içindeki konu ve metinleri yapıştır (Confirm sign up, Reset password, Change email address). Kullanıcının uygulamadaki dilinde gider; dil bilinmiyorsa İngilizce
+- [ ] Yedek: ücretsiz planda otomatik yedek yok; yayından sonra düzenli elle yedek al ya da Pro plana geç
 - [ ] Haftada bir: `social_reports` tablosuna (bildirilen takma adlar) bak. Uygunsuz takma ad varsa: SQL Editor'de `update families set league_alias = null, visibility = 'private' where id = '<aile id>';`
 
 ### 8. İlk derleme ve TestFlight

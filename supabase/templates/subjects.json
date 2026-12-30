@@ -1,0 +1,5 @@
+{
+  "confirmation": "{{ if eq (printf \"%v\" .Data.lang) \"tr\" }}Homeaner: E-postanı onayla{{ else if eq (printf \"%v\" .Data.lang) \"de\" }}Homeaner: E-Mail bestätigen{{ else }}Homeaner: Confirm your email{{ end }}",
+  "recovery": "{{ if eq (printf \"%v\" .Data.lang) \"tr\" }}Homeaner: Şifreni yenile{{ else if eq (printf \"%v\" .Data.lang) \"de\" }}Homeaner: Passwort zurücksetzen{{ else }}Homeaner: Reset your password{{ end }}",
+  "email_change": "{{ if eq (printf \"%v\" .Data.lang) \"tr\" }}Homeaner: Yeni e-postanı onayla{{ else if eq (printf \"%v\" .Data.lang) \"de\" }}Homeaner: Neue E-Mail bestätigen{{ else }}Homeaner: Confirm your new email{{ end }}"
+}

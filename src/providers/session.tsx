@@ -1,12 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import * as Linking from 'expo-linking';
 
 import { demoFamily, demoMembers } from '@/lib/demo-data';
 import { LEGAL_VERSION } from '@/lib/legal';
 import { initPurchases, resetPurchases } from '@/lib/purchases';
+import { confirmedUrl } from '@/lib/site';
 import { listenNotificationTaps, registerForPush } from '@/lib/push';
 import { demoRedeemDeviceCode, onRepoChange, repo } from '@/lib/repo';
 import { usePrefs } from '@/providers/prefs';
@@ -151,6 +152,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [session?.user, loadFamily, attempt]);
 
+  // Uygulama dili hesaba yazılır; şifre yenileme gibi e-postalar bu dilde gider. Çocuk cihazının e-postası yok.
+  const langSent = useRef<string | null>(null);
+  const savedLang = session?.user.user_metadata?.lang;
+  const isDeviceAccount = session?.user.user_metadata?.kind === 'child_device';
+  useEffect(() => {
+    if (!supabase || status !== 'signedIn' || !session?.user || isDeviceAccount || savedLang === activeLang) return;
+    const key = `${session.user.id}:${activeLang}`;
+    if (langSent.current === key) return; // aynı değer için bir kez dene
+    langSent.current = key;
+    supabase.auth.updateUser({ data: { lang: activeLang } }).catch(() => undefined);
+  }, [session?.user, status, isDeviceAccount, savedLang, activeLang]);
+
   // Canlı güncelleme: kovanda biri bir şey yapınca ekranlar kendiliğinden tazelenir
   const userId = session?.user.id;
   const familyId = family?.id;
@@ -215,7 +228,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { consent_version: LEGAL_VERSION, consent_at: new Date().toISOString() } },
+          options: {
+            // lang: e-postalar kullanıcının dilinde gider (supabase/templates)
+            data: { consent_version: LEGAL_VERSION, consent_at: new Date().toISOString(), lang: activeLang },
+            emailRedirectTo: confirmedUrl(activeLang),
+          },
         });
         if (error) throw new Error(error.message);
       },
@@ -328,7 +345,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setFamily({ ...family, penaltiesEnabled: enabled });
       },
     };
-  }, [status, isDemo, family, me, members, actingId, session, loadFamily, reloadMembers, persistActing]);
+  }, [status, isDemo, family, me, members, actingId, session, loadFamily, reloadMembers, persistActing, activeLang]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

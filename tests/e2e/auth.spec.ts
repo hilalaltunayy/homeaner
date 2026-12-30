@@ -10,7 +10,7 @@ const UID = '11111111-1111-4111-8111-111111111111';
 const FID = '22222222-2222-4222-8222-222222222222';
 const PASS = 'abc123'; // 6 harf: eski hesaplar da girebilmeli
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
-const user = { id: UID, aud: 'authenticated', role: 'authenticated', email: 'ayse@ornek.test', user_metadata: {}, app_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
+const user = { id: UID, aud: 'authenticated', role: 'authenticated', email: 'ayse@ornek.test', user_metadata: { lang: 'tr' } as Record<string, string>, app_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
 const sessionBody = () => {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: UID, exp, role: 'authenticated' })}.imza`, refresh_token: 'yenile', token_type: 'bearer', expires_in: 3600, expires_at: exp, user };
@@ -125,6 +125,22 @@ test.describe('Gerçek hesap akışı', () => {
     await save.click();
     await expect(page.getByText(/E-postana gelen bağlantıyla doğrulayıp/)).toBeVisible();
     expect(b.bodies['POST /auth/v1/signup'].data.consent_version).toMatch(/^\d{4}-/);
+    // E-postalar bu dilde gider; onay bağlantısı aynı dildeki sayfayı açar
+    expect(b.bodies['POST /auth/v1/signup'].data.lang).toBe('tr');
+    expect(decodeURIComponent(b.calls.find((c) => c.includes('/signup')) ?? '')).toContain('/tr/confirmed.html');
+  });
+
+  test('uygulama dili değişince hesaba yazılır (e-postalar o dilde gelsin)', async ({ page }) => {
+    const b = await backend(page);
+    await page.goto('/');
+    await login(page);
+    await expect(greeting(page)).toBeVisible();
+    expect(b.bodies['PUT /auth/v1/user']).toBeUndefined(); // dil aynıysa istek yok
+    await page.getByLabel('Profil', { exact: true }).click();
+    await page.getByRole('button', { name: 'Deutsch' }).click();
+    await expect.poll(() => b.bodies['PUT /auth/v1/user']?.data?.lang).toBe('de');
+    await page.waitForTimeout(1500);
+    expect(b.calls.filter((c) => c.startsWith('PUT /auth/v1/user')).length).toBe(1);
   });
 
   test('kovanı olmayan yeni hesap "kovan kur" ekranına gider', async ({ page }) => {
